@@ -1,0 +1,40 @@
+/* Aya Editor — icons (our own line drawings). A.icon(name, size) gives the SVG. */
+(() => {
+const I = {
+  magnet: '<path d="M6 3v9a6 6 0 0012 0V3h-4v9a2 2 0 01-4 0V3zM6 7h4M14 7h4"/>',
+  snap: '<path d="M12 3v18M4 8h5M4 16h5M15 8h5M15 16h5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  eye: '<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>',
+  media: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+  audio: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  text: '<path d="M5 6h14M12 6v13"/>',
+  stickers: '<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9v.5M15 9v.5"/>',
+  effects: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
+  transitions: '<path d="M3 6l8 6-8 6zM21 6l-8 6 8 6z"/>',
+  captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h5M14 11h3M7 15h3M12 15h5"/>',
+  filters: '<circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="9" r="5.5"/><circle cx="12" cy="15" r="5.5"/>',
+  ai: '<path d="M4 20L15 9M14 4v4M12 6h4M19 10v4M17 12h4"/>',
+  undo: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>',
+  redo: '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',
+  split: '<path d="M12 3v18M8 7H4v10h4M16 7h4v10h-4"/>',
+  del: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+  freeze: '<path d="M12 3v18M4 8l16 8M20 8L4 16"/>',
+  crop: '<path d="M7 2v15h15M2 7h15v15"/>',
+  unlink: '<path d="M9 7H7a5 5 0 000 10h2M15 7h2a5 5 0 010 10h-2M9 12h1.5M13.5 12H15M12 3v3M12 18v3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
+  mirror: '<path d="M12 3v18M9 7L3 17h6zM15 7l6 10h-6z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 12a7 7 0 0014 0M12 19v3"/>',
+  note: '<path d="M4 4h16v12h-8l-5 4v-4H4z"/>',
+  eyeoff: '<path d="M3 4l18 17M6 8c-1.5 1-3 2.5-4 4 5 8 15 8 20 0-1-1.6-2.3-3-3.8-4"/>',
+  unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017-2.6"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8 8 0 010 12"/>',
+  mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
+  play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+  pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+  triml: '<path d="M10 3v18M14 6h6v12h-6M7 9l-3 3 3 3" stroke-dasharray=""/>',
+  trimr: '<path d="M14 3v18M10 6H4v12h6M17 9l3 3-3 3"/>',
+  photos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9.5" r="1.5"/>',
+  bg: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 14L14 3M3 21L21 3M10 21L21 10"/>'
+};
+window.A.icon = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
+})();
