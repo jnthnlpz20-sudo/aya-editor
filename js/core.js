@@ -33,7 +33,7 @@ A.SAFE.all = { n: 'All platforms', z: [0, 1, 2, 3].map(i => Math.max(...Object.v
 A.DEFAULTS = {
   preset: 'Talking / kwento',
   autoCap: true, capLang: 'tagalog', capWords: 5, capStyle: 'classic', capSize: 68, capY: 0.615,
-  cut: true, sens: 50, gap: 0.4, zoom: true, fit: 'fill', color: 'bright', speed: 1, maxLen: 60,
+  cut: true, retakes: true, sens: 50, gap: 0.4, zoom: true, fit: 'fill', color: 'bright', speed: 1, maxLen: 60,
   platform: 'tiktok', brand: '#ffd60a', hookText: '', hookStyle: 'box', hookSec: 3, ctaText: '', autoSfx: true
 };
 A.newProject = name => ({

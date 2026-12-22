@@ -2,8 +2,9 @@
    notes, Send to AI, style copier, standards & inspo, install as app. */
 (() => {
 const A = window.A, $ = A.$, esc = A.esc, store = A.store;
-A.VERSION = '2.1.0';
+A.VERSION = '2.2.0';
 A.CHANGES = [
+  ['2.2.0', 'Remove retakes: when you say a line again, only your last take stays (Auto edit → Remove retakes).'],
   ['2.1.0', 'Update files (.ayapack) from Jonathan: new templates, checklist and defaults in one click. Check for app update button.'],
   ['2.0.0', 'Project folders, layered timeline, notes + AI editor, text behind you, cards, sound effects, normalize loudness, safe zones for all platforms, install as app.']
 ];

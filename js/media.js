@@ -80,7 +80,44 @@ A.autoEdit = async ({ captions = true, onMsg = () => {} } = {}) => {
   }
   A.addLog('Auto edit: ' + A.P.cuts.length + ' cuts, ' + A.fmt(tot) + ' long');
   A.changed('auto edit');
+  let rt = 0; if (s.retakes && s.cut) { try { rt = await A.removeRetakes(onMsg); } catch (e) {} }
   if (captions && s.autoCap) await A.makeCaptions({ onMsg });
+  if (rt) onMsg('Removed ' + rt + ' retake' + (rt > 1 ? 's' : '') + ' (kept your last take). Captions ready. ⌘Z brings them back.');
+};
+
+/* ---------- retakes: when a line is said again, keep only the last take (Prep Editor) ----------
+   Each speaking part (between pauses) is transcribed on its own, because Whisper merges repeated
+   lines when it hears them together. If a part starts like one of the next 3 parts, it's a retake. */
+const words = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter(Boolean);
+const near = (x, y) => { if (!x || !y) return false; if (x === y || (x.length >= 4 && y.length >= 4 && x.slice(0, 4) === y.slice(0, 4))) return true; const m = x.length, n = y.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return 1 - d[m][n] / Math.max(m, n) >= .7; };
+const FILLER = new Set(['so', 'ayun', 'yun', 'ayan', 'tapos', 'okay', 'ok', 'guys', 'hi', 'hello', 'ano', 'eh', 'ah', 'um', 'uh', 'yes', 'yeah', 'oo', 'ganun', 'diba', 'and', 'then', 'pero', 'kasi', 'yung', 'ng', 'sa', 'ang']);
+A.sameStart = (a, b) => {
+  const wi = words(a).slice(0, 6), wj = words(b).slice(0, 6); if (wi.length < 2 || wj.length < 2) return false;
+  let L = 0; while (L < Math.min(wi.length, wj.length) && near(wi[L], wj[L])) L++;
+  const head = wi.slice(0, L), real = head.filter(w => !FILLER.has(w)).length;
+  return (L >= 3 && real >= 2) || (L >= 2 && L === Math.min(wi.length, wj.length) && real >= 2);
+};
+A.removeRetakes = async (onMsg = () => {}) => {
+  let n = 0, takes = 0; const drop = new Set();
+  for (const c of A.P.clips) {
+    const pcm = A.media[c.id]?.pcm; if (!pcm) continue;
+    // phrases = speaking parts joined across short pauses (< 0.55 s); a retake usually starts a new phrase
+    const parts = A.P.cuts.filter(k => k.clip === c.id), ph = [];
+    parts.forEach(k => { const last = ph[ph.length - 1]; if (last && k.in - last.out < .55) { last.out = k.out; last.ids.push(k.id); } else ph.push({ in: k.in, out: k.out, ids: [k.id], open: '' }); });
+    for (let i = 0; i < ph.length; i++) {
+      const p = ph[i], a = Math.floor(p.in * 16000), b = Math.floor(Math.min(p.out, p.in + 3.5) * 16000);
+      if (b - a < 8000) continue;
+      onMsg(`Checking for retakes… ${i + 1} of ${ph.length}`);
+      try { p.open = (await A.transcribe(pcm.slice(a, b), A.P.settings.capLang)).map(x => x.t).join(' ').trim(); } catch (e) {}
+    }
+    for (let i = 0; i < ph.length; i++) for (let j = i + 1; j < Math.min(ph.length, i + 4); j++) {
+      if (ph[j].in - ph[i].out > 20) break;
+      if (A.sameStart(ph[i].open, ph[j].open) && words(ph[j].open).length >= words(ph[i].open).length - 2) { ph[i].ids.forEach(id => drop.add(id)); takes++; break; }
+    }
+    A._rtDebug = ph.map(p => [p.in, p.out, p.open]);
+  }
+  if (drop.size) { A.P.cuts = A.P.cuts.filter(k => !drop.has(k.id)); n = takes; A.P.cuts.forEach((k, i) => k.zoom = !!A.P.settings.zoom && i % 2 === 1); A.addLog('Removed ' + n + ' retake(s), kept the last takes'); A.changed('retakes'); }
+  return n;
 };
 
 /* ---------- captions engine (Whisper large-v3 turbo, in-browser) ---------- */
@@ -111,7 +148,7 @@ A.splitCaps = (raw, dur, clipId) => {
 A.regroupCaptions = () => { A.snap('caption words', true); A.P.clips.forEach(c => { const raw = A.media[c.id]?.raw || c.raw; if (raw) { A.P.captions = A.P.captions.filter(k => k.clip !== c.id).concat(A.splitCaps(raw, c.dur, c.id)); } }); A.changed('captions'); };
 A.makeCaptions = async ({ onMsg = () => {}, force = false } = {}) => {
   if (A.capBusy) return false;
-  const todo = A.P.clips.filter(c => A.media[c.id]?.pcm && (force || !A.P.captions.some(k => k.clip === c.id)));
+  const todo = A.P.clips.filter(c => A.media[c.id]?.pcm && (force || !(A.media[c.id].raw || c.raw)));
   if (!todo.length) { onMsg(A.P.clips.length ? 'Captions are ready.' : 'Add a clip first.'); return true; }
   A.capBusy = true; A.emit('capbusy', true);
   try {
