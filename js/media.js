@@ -114,7 +114,6 @@ A.removeRetakes = async (onMsg = () => {}) => {
       if (ph[j].in - ph[i].out > 20) break;
       if (A.sameStart(ph[i].open, ph[j].open) && words(ph[j].open).length >= words(ph[i].open).length - 2) { ph[i].ids.forEach(id => drop.add(id)); takes++; break; }
     }
-    A._rtDebug = ph.map(p => [p.in, p.out, p.open]);
   }
   if (drop.size) { A.P.cuts = A.P.cuts.filter(k => !drop.has(k.id)); n = takes; A.P.cuts.forEach((k, i) => k.zoom = !!A.P.settings.zoom && i % 2 === 1); A.addLog('Removed ' + n + ' retake(s), kept the last takes'); A.changed('retakes'); }
   return n;
