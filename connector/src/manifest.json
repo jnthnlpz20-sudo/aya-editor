@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.3",
+  "name": "aya-editor",
+  "display_name": "Aya Editor",
+  "version": "1.0.0",
+  "description": "Lets Claude edit the video or carousel that is open in Aya Editor.",
+  "long_description": "Press Send in Aya Editor, then Enter in Claude. Claude reads your request, changes the edit, and you see it right away in Aya Editor. It works only on this computer and only with Aya Editor. It cannot open your other files, and it has no password or key.",
+  "author": { "name": "Jonathan" },
+  "icon": "icon.png",
+  "server": { "type": "node", "entry_point": "server/index.js", "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] } },
+  "tools": [
+    { "name": "aya_get_request", "description": "Read what Aya asks and the current edit" },
+    { "name": "aya_look", "description": "Look at the video" },
+    { "name": "aya_options", "description": "Find styles, stickers and effects" },
+    { "name": "aya_edit", "description": "Change the edit" }
+  ],
+  "compatibility": { "platforms": ["darwin", "win32"], "runtimes": { "node": ">=18.0.0" } }
+}
