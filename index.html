@@ -100,7 +100,7 @@ header nav{display:flex;gap:6px}
    <label for="preset">Style preset</label><select id="preset"></select>
    <label class="pill">Copy style from a video<input class="copyIn" type="file" accept="video/*"></label><button id="savePreset" class="pill">Save as my template</button>
    <div class="bar" id="copyBar" hidden><i id="copyProg"></i></div><div id="copyOut" class="hint"></div>
-   <label for="s_hookText">Hook text (top, first seconds)</label><input id="s_hookText" data-s="hookText" type="text" placeholder="e.g. Kaya ba nating mag-ipon sa isang sweldo?">
+   <label for="s_hookText">Hook text (top, first seconds)</label><input id="s_hookText" data-s="hookText" type="text" placeholder="e.g. 3 things I wish I knew before having a baby">
    <div class="row2"><div><label for="s_hookStyle">Hook look</label><select id="s_hookStyle" data-s="hookStyle" class="stySel"></select></div><div><label for="s_hookSec">Hook seconds</label><input id="s_hookSec" data-s="hookSec" type="number" min="1" max="10" step=".5"></div></div>
    <label for="s_ctaText">End text (last seconds)</label><input id="s_ctaText" data-s="ctaText" type="text" placeholder="e.g. Follow for part 2">
    <label class="chk"><input id="s_cut" data-s="cut" type="checkbox"> Cut dead air</label>
@@ -251,7 +251,7 @@ textarea{min-height:80px}
 #noteBox.on{display:block}
 </style>
 <div id="toast" role="status"></div>
-<div id="noteBox"><label for="noteIn">Note at <span id="noteAt"></span> — what should change?</label><input id="noteIn" type="text" placeholder="e.g. gawing mas malaki yung text dito"><p class="hint">Enter to save · Esc to cancel</p></div>
+<div id="noteBox"><label for="noteIn">Note at <span id="noteAt"></span> — what should change?</label><input id="noteIn" type="text" placeholder="e.g. make the text bigger here"><p class="hint">Enter to save · Esc to cancel</p></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
 <div id="hidden" style="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;overflow:hidden;pointer-events:none"></div>
 

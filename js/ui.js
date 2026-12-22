@@ -64,7 +64,7 @@ $('savePreset').onclick = () => { const name = 'Aya Standard'; const p = store.g
 function drawCards() {
   const cur = A.P.settings.capStyle; A.applyBrand();
   $('styGrid').innerHTML = Object.entries(A.STY).map(([k, x]) => `<button type="button" data-st="${k}" aria-pressed="${cur === k}"><canvas width="300" height="150"></canvas><span>${esc(x.n)}</span></button>`).join('');
-  $('styGrid').querySelectorAll('button').forEach(b => { const g = b.querySelector('canvas').getContext('2d'), gr = g.createLinearGradient(0, 0, 300, 150); gr.addColorStop(0, '#5b6b7a'); gr.addColorStop(1, '#2b2f36'); g.fillStyle = gr; g.fillRect(0, 0, 300, 150); A.styled(g, 'ito ang bagong caption', 36, 150, 75, 270, b.dataset.st, { prog: .55, dur: 1 }); });
+  $('styGrid').querySelectorAll('button').forEach(b => { const g = b.querySelector('canvas').getContext('2d'), gr = g.createLinearGradient(0, 0, 300, 150); gr.addColorStop(0, '#5b6b7a'); gr.addColorStop(1, '#2b2f36'); g.fillStyle = gr; g.fillRect(0, 0, 300, 150); A.styled(g, 'this is your caption', 36, 150, 75, 270, b.dataset.st, { prog: .55, dur: 1 }); });
 }
 $('styGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const el = $('s_capStyle'); el.value = b.dataset.st; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); });
 
@@ -201,7 +201,7 @@ $('bSend').onclick = async () => {
   if (!A.folder.dir) { A.modal('<h2>Choose a folder first</h2><p>The AI editor works on the video folder on your Mac. Press <b>Open video folder</b> (top), pick the folder with your clips, then send again.</p>'); return; }
   try {
     const n = await A.folder.sendToAI(); A.renderNotes(); A.renderTimeline();
-    const msg = `Aya AI Editor: gawin mo ang notes ko sa "${A.folder.name}"`;
+    const msg = `Aya AI Editor: do my notes in "${A.folder.name}"`;
     A.modal(`<h2>${n} note${n > 1 ? 's' : ''} sent ✓</h2><p>Now open the <b>Claude</b> app and say:</p><div class="say" id="sayTxt">${esc(msg)}</div><button id="bCopySay">Copy message</button><p class="hint">Keep this editor open. When Claude saves, the edit updates here by itself and each note shows Claude's reply. ⌘Z undoes it if you don't like it.</p>`);
     $('bCopySay').onclick = async () => { try { await navigator.clipboard.writeText(msg); $('bCopySay').textContent = 'Copied ✓'; } catch (e) {} };
   } catch (e) { A.emit('toast', e.message); }
