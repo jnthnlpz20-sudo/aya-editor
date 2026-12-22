@@ -227,6 +227,11 @@ textarea{min-height:80px}
   <div>
    <div class="pane"><h2>Checklist before posting</h2><p class="hint">Tick each one while checking the video. Edit or add anytime.</p><ul class="list" id="chkList"></ul>
     <div class="addrow"><input id="chkNew" type="text" placeholder="New standard"><button id="chkAdd">Add</button></div><div class="row2b"><button id="chkReset">Uncheck all</button></div></div>
+   <div class="pane" style="margin-top:20px"><h2>Updates</h2>
+    <p class="hint">App version <b id="appVer"></b>. The app updates itself when it's online. Jonathan may also send an update file (.ayapack) with new templates and settings.</p>
+    <div class="row2b"><button id="bCheckUpd">Check for app update</button><label class="pill" style="margin:0">Load update file<input id="packIn" type="file" accept=".ayapack,.json,application/json"></label></div>
+    <p id="updMsg" class="hint"></p><ul class="list" id="packList"></ul>
+    <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">What's new</summary><ul id="newsList" class="hint"></ul></details></div>
    <div class="pane" style="margin-top:20px"><h2>Settings backup</h2><p class="hint">Templates, checklist and inspo live in this app on this Mac. Copy the backup to move them.</p>
     <div class="row2b"><button id="bkCopy">Copy backup</button><button id="bkLoad">Load backup</button></div><textarea id="bkText" placeholder="Paste a backup here, then press Load backup" style="margin-top:10px"></textarea><p id="bkMsg" class="hint"></p></div>
   </div>

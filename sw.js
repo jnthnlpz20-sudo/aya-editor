@@ -1,6 +1,6 @@
 /* Aya Editor offline cache: app files are cached so the app opens without internet.
    Network first for the app shell (so updates arrive), cache fallback when offline. */
-const CACHE = 'aya-editor-v2';
+const CACHE = 'aya-editor-v2.1.0';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', e => {

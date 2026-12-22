@@ -1,0 +1,27 @@
+{
+  "name": "Aya Starter Pack",
+  "version": "1.0",
+  "minApp": "2.1.0",
+  "message": "Your templates, checklist and defaults are set up. Pick \"Aya Standard\" for everyday talking videos.",
+  "templates": {
+    "Aya Standard": { "hookStyle": "box", "hookSec": 3, "cut": true, "sens": 50, "gap": 0.4, "zoom": true, "fit": "fill", "color": "bright", "speed": 1, "maxLen": 60, "autoCap": true, "capLang": "tagalog", "capStyle": "classic", "capSize": 68, "capWords": 5, "capY": 0.615, "autoSfx": true, "platform": "tiktok", "music": 0.1, "voice": 1 },
+    "Aya Kulitan (fast & funny)": { "hookStyle": "color", "hookSec": 2.5, "cut": true, "sens": 60, "gap": 0.25, "zoom": true, "fit": "fill", "color": "bright", "speed": 1.1, "maxLen": 30, "autoCap": true, "capLang": "tagalog", "capStyle": "word", "capSize": 80, "capWords": 3, "autoSfx": true, "platform": "tiktok", "music": 0.12, "voice": 1 },
+    "Aya Kwentuhan (story)": { "hookStyle": "box", "hookSec": 3, "cut": true, "sens": 45, "gap": 0.7, "zoom": false, "fit": "fill", "color": "warm", "speed": 1, "maxLen": 90, "autoCap": true, "capLang": "tagalog", "capStyle": "block", "capSize": 68, "capWords": 8, "autoSfx": false, "platform": "tiktok", "music": 0.08, "voice": 1 },
+    "Aya Brand deal": { "hookStyle": "color", "hookSec": 3, "cut": true, "sens": 55, "gap": 0.4, "zoom": true, "fit": "fill", "color": "bright", "speed": 1, "maxLen": 60, "autoCap": true, "capLang": "tagalog", "capStyle": "bold", "capSize": 68, "capWords": 5, "ctaText": "Check the yellow basket", "autoSfx": true, "platform": "tiktok", "music": 0.12, "voice": 1 }
+  },
+  "defaultTemplate": "Aya Standard",
+  "checklist": [
+    "Hook in the first 3 seconds (says right away why to keep watching)",
+    "9:16 vertical, 1080×1920 MP4",
+    "No text under the app buttons (turn on Safe zone)",
+    "Captions checked: names and brand names spelled right",
+    "No long pauses or dead parts",
+    "Voice clear, music not too loud",
+    "Ends with a question or call-to-action",
+    "Caption: keyword + hook first line, question at the end, 3–5 hashtags",
+    "Paid partnership toggle + #ad if sponsored",
+    "Posted at a good time (12nn, 6pm or 8pm) and ready to reply to comments for 15–30 min"
+  ],
+  "replaceChecklist": true,
+  "defaults": { "platform": "tiktok", "capLang": "tagalog" }
+}

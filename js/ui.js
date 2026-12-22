@@ -2,7 +2,11 @@
    notes, Send to AI, style copier, standards & inspo, install as app. */
 (() => {
 const A = window.A, $ = A.$, esc = A.esc, store = A.store;
-A.VERSION = '2.0.0';
+A.VERSION = '2.1.0';
+A.CHANGES = [
+  ['2.1.0', 'Update files (.ayapack) from Jonathan: new templates, checklist and defaults in one click. Check for app update button.'],
+  ['2.0.0', 'Project folders, layered timeline, notes + AI editor, text behind you, cards, sound effects, normalize loudness, safe zones for all platforms, install as app.']
+];
 $('ver').textContent = 'v' + A.VERSION;
 
 /* ---------- toast + modal ---------- */
@@ -293,6 +297,40 @@ $('inFile').onchange = () => { const f = $('inFile').files[0]; $('inFileName').t
 $('inAdd').onclick = async () => { const l = $('inLink').value.trim(), f = $('inFile').files[0]; let n = $('inNote').value.trim(); if (!l && !n && !f) return; let preset = ''; if (f) { $('inAdd').disabled = true; $('inFileName').textContent = 'Studying the video… about a minute.'; const r = await A.copyStyle(f, $('inTag').value).catch(() => null); $('inAdd').disabled = false; if (r) { preset = r.name; n = (n ? n + ' · ' : '') + r.short; $('inFileName').textContent = 'Done. Template "' + r.name + '" is ready in Edit.'; } else $('inFileName').textContent = 'Could not read that video. Try an MP4 file.'; } inspo.unshift({ l: l || '(no link)', n, g: $('inTag').value, p: preset }); $('inLink').value = $('inNote').value = ''; $('inFile').value = ''; drawInspo(); };
 $('bkCopy').onclick = async () => { const t = JSON.stringify({ presets: store.get('presets', {}), chk, inspo }); $('bkText').value = t; try { await navigator.clipboard.writeText(t); $('bkMsg').textContent = 'Copied. Paste it into your notes or send it to yourself.'; } catch (e) { $('bkText').select(); $('bkMsg').textContent = 'Copy the text in the box.'; } };
 $('bkLoad').onclick = () => { try { const o = JSON.parse($('bkText').value); if (o.presets) store.set('presets', o.presets); if (o.chk) chk = o.chk; if (o.inspo) inspo = o.inspo; drawChk(); drawInspo(); presetList(); $('bkMsg').textContent = 'Backup loaded.'; } catch (e) { $('bkMsg').textContent = 'That backup text isn\'t valid.'; } };
+
+/* ---------- updates: app version + update files (.ayapack) ---------- */
+$('appVer').textContent = A.VERSION;
+$('newsList').innerHTML = A.CHANGES.map(([v, t]) => `<li><b>${esc(v)}</b> — ${esc(t)}</li>`).join('');
+const seen = store.get('seenVersion', null);
+if (seen && seen !== A.VERSION) setTimeout(() => A.modal(`<h2>Aya Editor updated to ${esc(A.VERSION)}</h2><p>${esc((A.CHANGES.find(c => c[0] === A.VERSION) || ['', 'Small fixes.'])[1])}</p>`), 800);
+store.set('seenVersion', A.VERSION);
+function drawPacks() { const P = store.get('packs', []); $('packList').innerHTML = P.length ? P.map(p => `<li><span class="tag">${esc(p.version)}</span><span>${esc(p.name)} · ${esc(new Date(p.loaded).toLocaleDateString())}</span><span></span></li>`).join('') : ''; }
+drawPacks();
+A.applyPack = pk => {
+  if (!pk || pk.type !== 'aya-pack') throw new Error('This is not an Aya Editor update file.');
+  if (pk.minApp && pk.minApp.localeCompare(A.VERSION, undefined, { numeric: true }) > 0) throw new Error('This update needs app version ' + pk.minApp + ' or newer. Press Check for app update first.');
+  const done = [];
+  if (pk.templates && typeof pk.templates === 'object') { const p = store.get('presets', {}); for (const [k, v] of Object.entries(pk.templates)) if (v && typeof v === 'object') p[String(k).slice(0, 60)] = v; store.set('presets', p); presetList(); done.push(Object.keys(pk.templates).length + ' template(s)'); }
+  if (pk.defaultTemplate) { store.set('lastPreset', 'm:' + pk.defaultTemplate); done.push('default template: ' + pk.defaultTemplate); }
+  if (Array.isArray(pk.checklist)) { if (pk.replaceChecklist) chk = pk.checklist.map(t => ({ t: String(t), d: false })); else pk.checklist.forEach(t => { if (!chk.some(c => c.t === t)) chk.push({ t: String(t), d: false }); }); drawChk(); done.push('checklist'); }
+  if (Array.isArray(pk.inspo)) { pk.inspo.forEach(x => { if (x && !inspo.some(y => y.l === x.l && y.n === x.n)) inspo.push({ l: String(x.l || '(no link)'), n: String(x.n || ''), g: String(x.g || 'Other'), p: String(x.p || '') }); }); drawInspo(); done.push('inspo'); }
+  if (pk.defaults && typeof pk.defaults === 'object') { const d = { ...store.get('defaults', {}), ...pk.defaults }; store.set('defaults', d); Object.assign(A.DEFAULTS, d); done.push('default settings'); }
+  const P = store.get('packs', []).filter(x => x.name !== pk.name); P.unshift({ name: pk.name || 'Update', version: pk.version || '', loaded: Date.now() }); store.set('packs', P.slice(0, 20)); drawPacks();
+  return done;
+};
+$('packIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const pk = JSON.parse(await f.text()), done = A.applyPack(pk); $('updMsg').textContent = 'Loaded: ' + done.join(', ') + '.'; A.modal(`<h2>${esc(pk.name || 'Update')} loaded ✓</h2>${pk.message ? `<p>${esc(pk.message)}</p>` : ''}<p class="hint">Added: ${esc(done.join(', '))}.</p>`); }
+  catch (err) { $('updMsg').textContent = err.message; }
+};
+$('bCheckUpd').onclick = async () => {
+  $('updMsg').textContent = 'Checking…';
+  try { const r = await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); const res = await fetch('version.json?ts=' + Date.now(), { cache: 'no-store' }); const v = (await res.json()).version;
+    if (v && v !== A.VERSION) { $('updMsg').textContent = 'New version ' + v + ' found. Restarting…'; setTimeout(() => location.reload(), 800); } else $('updMsg').textContent = 'You have the latest version (' + A.VERSION + ').'; }
+  catch (err) { $('updMsg').textContent = 'Could not check (offline?). It will update next time it is online.'; }
+};
+/* saved defaults from update files apply to new projects */
+Object.assign(A.DEFAULTS, store.get('defaults', {}));
 
 /* ---------- install as app ---------- */
 let deferred = null;
