@@ -2,8 +2,10 @@
    notes, Send to AI, style copier, standards & inspo, install as app. */
 (() => {
 const A = window.A, $ = A.$, esc = A.esc, store = A.store;
-A.VERSION = '2.3.1';
+A.VERSION = '3.0.0';
 A.CHANGES = [
+  ['3.0.0', 'A new look, laid out like CapCut: everything you can add is on the left, the video is in the middle, and what you clicked is on the right. AI edit has My plan and a chat, so you can tell the AI editor what you want, see its changes, and undo them. While the AI is editing, your buttons rest so nothing gets lost. Wrap up remembers what you changed, so the next edit starts closer to your style. Carousel makes photo and text pages for TikTok, with designs like Scrapbook, Checklist, Day by time and Honest review. The timeline shows pictures and sound waves, things snap into place, and tracks can be hidden, locked or muted. Press + Video layer or + Audio layer to add an empty layer beside your video or your sound, then drag b-roll, a song or a voice onto it. Any sound can fade in and out, and you can unlink the sound of a clip to move it without the picture. New text comes with a sound that fits its movement and gets softer while you talk. Record a voice-over, use iPhone photos, and change the keyboard shortcuts in More.'],
+  ['2.4.0', 'Projects (top left): every video you edit is listed there, so you can go back to it, or to an older version of it. Your edit saves by itself, even before you pick a folder, and comes back if the browser closes. Captions now follow your voice word by word, and no longer get stuck repeating one word. For an older video, press Redo captions. Every cut has its own speed, volume, crop and freeze: click a cut to find them. Sound: clean up background noise, and lower the music while someone is talking (click an empty spot on the timeline). 78 transitions: press the small + between two cuts on the timeline and pick one; the samples use your own video. Click a cut to zoom, move, turn or mirror the picture, or drag it right on the video. 88 color filters: + Filter colors one part of the video, and Color of the whole video colors all of it, with sliders to fine-tune and presets you can save. 108 effects: + Effect adds light leaks, glitch, VHS, sparkles, split screen and more as their own block on the timeline. Keyframes make a cut, text, sticker or photo move, and there are ready-made moves like Slow zoom in. Export in 4K or 60 fps (next to Safe zone). Playing no longer stops at every cut. New caption looks: pick the look, the font (42) and the movement (81) separately, for captions and for text, with ways to leave the screen too. + Sticker adds 86 moving stickers: arrows, speech bubbles, reactions, shopping, beauty, daily life and more. Change their color, size, angle and the words inside. Drag text, cards, stickers and pictures right on the video, and pull the round corner to resize. Drag a cut on the timeline to move it. Text, stickers and sounds now stay with their moment when you delete a cut or change the speed. Export is much faster, and the window no longer has to stay visible. A warning shows when your video is over the max length.'],
   ['2.3.1', 'Fixes: Copy style reads captions on dark videos correctly and handles screen recordings better. ✓ Check keeps your text inside the video when it fixes things. Premiere export opens 4K phone clips and small pictures at the right size and in the right place, and links mono voice recordings.'],
   ['2.3.0', 'Video, photo and audio layers: + Video / photo puts b-roll or a picture-in-picture over your video, + Audio adds music or sound on its own track. Copy style now copies the exact caption and hook look (color, outline or box, CAPS, size, position) and matches the colors. ✓ Check finds text under the TikTok buttons, too small or too quick to read, with one-click fixes. New animations (zoom out, blur in, word by word), slow push-in zoom, and Cover saves a cover image.'],
   ['2.2.0', 'Remove retakes: when you say a line again, only your last take stays (Auto edit → Remove retakes).'],
@@ -13,14 +15,15 @@ A.CHANGES = [
 $('ver').textContent = 'v' + A.VERSION;
 
 /* ---------- toast + modal ---------- */
-let tt; A.on('toast', m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 4200); });
-A.modal = html => { $('modalCard').innerHTML = html + '<div class="row2b"><button id="mClose" class="go">OK</button></div>'; $('modal').classList.add('on'); $('mClose').onclick = () => $('modal').classList.remove('on'); };
+addEventListener('close', () => document.body.append($('toast')), true);   // a message shown in a window stays when that window closes
+let tt; A.on('toast', m => { const t = $('toast'); (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 4200); });
+A.modal = (html, own) => { $('modalCard').innerHTML = html; $('modal').classList.add('on'); if (own || html.includes('id="mdX"')) return; $('modalCard').innerHTML = html + '<div class="row2b"><button id="mClose" class="go">OK</button></div>'; $('modal').classList.add('on'); $('mClose').onclick = () => $('modal').classList.remove('on'); };
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.remove('on'); });
-const say = t => { $('msg').textContent = t; };
+const say = t => { $('msg').textContent = t; A.emit('say', t); };
 
 /* ---------- tabs ---------- */
-function tab(std) { $('vEdit').style.display = std ? 'none' : 'grid'; $('vStd').style.display = std ? 'block' : 'none'; $('tabEdit').setAttribute('aria-pressed', !std); $('tabStd').setAttribute('aria-pressed', std); history.replaceState(null, '', std ? '#standards' : location.pathname + location.search); }
-$('tabEdit').onclick = () => tab(false); $('tabStd').onclick = () => tab(true); if (location.hash === '#standards') tab(true);
+function tab(std) { document.body.classList.toggle('std', !!std); const car = A.P && A.P.kind === 'carousel'; $('vEdit').style.display = std || car ? 'none' : 'grid'; $('vCar').hidden = std || !car; $('vStd').style.display = std ? 'block' : 'none'; $('tabEdit').hidden = !std; ['bProjects', 'bFolder', 'bCheck', 'bWrap', 'bExpMenu'].forEach(i => $(i).style.display = std ? 'none' : ''); history.replaceState(null, '', std ? '#standards' : location.pathname + location.search); }
+A.showStd = tab; $('tabEdit').onclick = () => tab(false); $('tabStd').onclick = () => tab(true); if (location.hash === '#standards') tab(true);
 
 /* ---------- looks lists ---------- */
 document.querySelectorAll('.stySel').forEach(s => { s.innerHTML = Object.entries(A.STY).map(([k, x]) => `<option value="${k}">${esc(x.n)}</option>`).join(''); });
@@ -35,11 +38,11 @@ sEls.forEach(el => {
   el.addEventListener('input', () => {
     const k = el.dataset.s; if (!sEditing) { A.snap('settings', true); sEditing = true; }
     let v = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' ? +el.value : el.value;
-    if (['speed', 'maxLen', 'capSize', 'capWords', 'gap'].includes(k)) v = +v;
-    A.P.settings[k] = v;
+    if (['speed', 'maxLen', 'capSize', 'capWords', 'gap', 'expFps'].includes(k)) v = +v;
+    const an = k === 'speed' ? A.anchors() : null; A.P.settings[k] = v; if (an) A.follow(an);
     if (k === 'capWords') A.regroupCaptions();
     if (k === 'platform') drawSafe();
-    if (k === 'capStyle') drawCards();
+    if (k === 'capStyle' || k === 'brand') drawCards();
     if (['cut', 'sens', 'gap', 'zoom'].includes(k) && A.P.cuts.length) $('autoMsg').textContent = 'Press Make my edit again to apply the new cut settings (your manual changes will be redone; ⌘Z brings them back).';
     if (k === 'hookText' || k === 'hookStyle' || k === 'hookSec' || k === 'ctaText') syncRoleLayers(k);
     A.changed('settings');
@@ -61,9 +64,9 @@ const BUILT = {
   'Fast & punchy': { hookSec: 2.5, hookStyle: 'yellow', cut: true, sens: 65, gap: .25, zoom: true, fit: 'fill', color: 'bright', speed: 1.2, maxLen: 30, capStyle: 'word', capSize: 80, capWords: 3, ctaText: 'Follow for more', autoSfx: true, music: .15 }
 };
 /* templates saved by v1 used slightly different names: convert */
-const fromV1 = o => { const r = { ...o }; if ('cta' in r) { r.ctaText = r.cta; delete r.cta; } if ('musicVol' in r) { r.music = r.musicVol / 100; delete r.musicVol; } if ('voiceVol' in r) { r.voice = r.voiceVol / 100; delete r.voiceVol; } ['speed', 'maxLen', 'capSize', 'capWords', 'gap'].forEach(k => { if (k in r) r[k] = +r[k]; }); delete r.preset; return r; };
+const fromV1 = o => { const r = { ...o }; if ('cta' in r) { r.ctaText = r.cta; delete r.cta; } if ('musicVol' in r) { r.music = r.musicVol / 100; delete r.musicVol; } if ('voiceVol' in r) { r.voice = r.voiceVol / 100; delete r.voiceVol; } ['speed', 'maxLen', 'capSize', 'capWords', 'gap', 'expFps'].forEach(k => { if (k in r) r[k] = +r[k]; }); delete r.preset; return r; };
 function presetList() { const mine = store.get('presets', {}); const sel = $('preset'), cur = sel.value; sel.innerHTML = Object.keys(mine).map(k => `<option value="m:${esc(k)}">★ ${esc(k)}</option>`).join('') + Object.keys(BUILT).map(k => `<option value="b:${esc(k)}">${esc(k)}</option>`).join(''); if (cur) sel.value = cur; }
-A.applyPreset = o => { A.snap('preset', true); o = fromV1(o); const { music, voice, ...s } = o; Object.assign(A.P.settings, s); if (music != null) A.P.audio.music = music; if (voice != null) A.P.audio.voice = voice; A.setGains(); A.syncSettingsUI(); A.changed('preset'); };
+A.applyPreset = o => { A.snap('preset', true); o = fromV1(o); const { music, voice, ...s } = o; const an = A.anchors(); Object.assign(A.P.settings, { capFont: '', capMove: '', capAccent: '', colorAmt: 1, colorAdj: {} }, JSON.parse(JSON.stringify(s))); A.follow(an); if (music != null) A.P.audio.music = music; if (voice != null) A.P.audio.voice = voice; A.setGains(); A.syncSettingsUI(); A.changed('preset'); };
 $('preset').onchange = () => { const v = $('preset').value, n = v.slice(2), o = v[0] === 'm' ? store.get('presets', {})[n] : BUILT[n]; if (o) A.applyPreset(o); A.P.settings.preset = n; store.set('lastPreset', v); };
 $('savePreset').onclick = () => { const name = 'Aya Standard'; const p = store.get('presets', {}); const { hookText, preset, ...rest } = A.P.settings; p[name] = { ...rest, music: A.P.audio.music, voice: A.P.audio.voice }; store.set('presets', p); presetList(); $('preset').value = 'm:' + name; store.set('lastPreset', 'm:' + name); A.emit('toast', 'Saved as your template "Aya Standard". New videos start with it.'); };
 
@@ -73,7 +76,7 @@ function drawCards() {
   $('styGrid').innerHTML = Object.entries(A.STY).filter(([k]) => k === 'copied' ? !!A.P.settings.capCustom : k !== 'copiedHook').map(([k, x]) => `<button type="button" data-st="${k}" aria-pressed="${cur === k}"><canvas width="300" height="150"></canvas><span>${esc(x.n)}</span></button>`).join('');
   $('styGrid').querySelectorAll('button').forEach(b => { const g = b.querySelector('canvas').getContext('2d'), gr = g.createLinearGradient(0, 0, 300, 150); gr.addColorStop(0, '#5b6b7a'); gr.addColorStop(1, '#2b2f36'); g.fillStyle = gr; g.fillRect(0, 0, 300, 150); A.styled(g, 'this is your caption', 36, 150, 75, 270, b.dataset.st, { prog: .55, dur: 1 }); });
 }
-$('styGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const el = $('s_capStyle'); el.value = b.dataset.st; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); });
+$('styGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const el = $('s_capStyle'), sx = A.STY[b.dataset.st]; el.value = b.dataset.st; if (sx && sx.mode !== 'line') A.P.settings.capMove = ''; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); });
 
 /* ---------- safe zones ---------- */
 function drawSafe() { const z = (A.SAFE[A.P.settings.platform] || A.SAFE.tiktok).z, p = v => (v / 1920 * 100) + '%', q = v => (v / 1080 * 100) + '%'; $('safe').innerHTML = `<i style="left:0;right:0;top:0;height:${p(z[0])}"></i><i style="left:0;right:0;bottom:0;height:${p(z[2])}"></i><i style="right:0;top:${p(z[0])};bottom:${p(z[2])};width:${q(z[1])}"></i><i style="left:0;top:${p(z[0])};bottom:${p(z[2])};width:${q(z[3])}"></i>`; }
@@ -81,39 +84,50 @@ $('safeT').onchange = () => $('safe').classList.toggle('on', $('safeT').checked)
 $('hear').onchange = () => A.setGains();
 
 /* ---------- footage ---------- */
+const shots = new Map();   // small picture of each photo or video on top
+const card = (x, i) => `<li class="cd${x.miss ? ' miss' : ''}" data-id="${esc(x.id)}" data-kind="${x.kind}" title="${esc(x.name)}${x.title || ''}">${x.miss ? '<span class="im"></span>' : x.kind === 'image' ? `<img class="im" src="${x.url}" alt="" draggable="false">` : x.kind === 'audio' ? '<span class="im ic" style="display:grid">' + A.icon('audio', 30) + '</span>' : `<video class="im" src="${x.url}#t=0.5" muted playsinline preload="metadata"></video>`}<span class="q">${x.q}</span><button class="ad" data-a="add" aria-label="Put ${esc(x.name)} on the timeline" title="Put it on the timeline">+</button><span class="mo">${x.kind === 'clip' ? '<button data-a="up" aria-label="Move earlier">←</button><button data-a="dn" aria-label="Move later">→</button>' : ''}<button data-a="rm" aria-label="Remove ${esc(x.name)}">✕</button></span><div class="nm">${esc(x.name)}</div></li>`;
+const urlOf = A.urlOf = p => { const f = A.xfiles[p]; if (!f) return ''; if (!shots.has(f)) shots.set(f, URL.createObjectURL(f)); return shots.get(f); };
+let clipsH = '';
 function renderClips() {
-  $('clips').innerHTML = A.P.clips.map((c, i) => { const m = A.media[c.id] || {}; return `<li data-id="${c.id}">${m.url ? `<video src="${m.url}#t=0.5" muted playsinline preload="metadata"></video>` : '<span class="tag">missing</span>'}<div><div class="nm">${i + 1}. ${esc(c.file)}</div><div class="hint">${c.dur ? A.fmt(c.dur) : '…'}${c.gain && c.gain !== 1 ? ' · level ' + Math.round(20 * Math.log10(c.gain)) + 'dB' : ''}${m.missing ? ' · not found in folder' : m.analyzed ? '' : ' · reading…'}</div></div><div><button data-a="up" aria-label="Move up">↑</button><button data-a="dn" aria-label="Move down">↓</button><button data-a="rm" aria-label="Remove">✕</button></div></li>`; }).join('');
+  const main = A.P.clips.map((c, i) => { const m = A.media[c.id] || {}; return { id: c.id, kind: 'clip', name: c.file, url: m.url, miss: !m.url, q: m.missing ? 'Missing' : !m.url ? '…' : (c.dur ? A.fmt(c.dur) : '…') + (m.analyzed ? '' : ' · reading'), title: c.gain && c.gain !== 1 ? ' · level ' + Math.round(20 * Math.log10(c.gain)) + 'dB' : '' }; });
+  const ext = A.binFiles().map(p => { const f = A.xfiles[p], kind = f ? A.kindOf(f) : /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(p) ? 'audio' : 'image'; return { id: p, kind, name: p.split('/').pop(), url: urlOf(p), miss: !f, q: !f ? 'Missing' : kind === 'image' ? 'Photo' : kind === 'audio' ? 'Sound' : 'Video on top' }; });
+  const h = [...main, ...ext].map(card).join(''); if (h !== clipsH || !$('clips').children.length) $('clips').innerHTML = clipsH = h;
   const miss = A.P.clips.filter(c => A.media[c.id]?.missing).length;
-  $('footMsg').textContent = miss ? miss + ' clip(s) are missing from the folder. Put them back with the same name.' : A.P.clips.length ? '' : 'Tip: put all clips for one video in one folder, then use Open video folder (top).';
+  $('footMsg').textContent = miss ? miss + ' clip(s) are missing from the folder. Put them back with the same name.' : A.P.clips.length ? A.P.cuts.length ? '' : 'Next: press + on a clip to edit it yourself, or open AI edit and press Make my edit.' : 'Tip: put all clips for one video in one folder, then use Open video folder (top).';
   updateButtons();
 }
 $('clips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const id = b.closest('li').dataset.id, i = A.P.clips.findIndex(c => c.id === id);
-  if (b.dataset.a === 'rm') { if (confirmRemove()) A.removeClip(id); return; }
+  if (i < 0) { const f = A.xfiles[id]; if (b.dataset.a === 'add') { if (f) A.addFromBin(id); else A.emit('toast', 'This file is missing from the extras folder.'); } if (b.dataset.a === 'rm') A.removeExtra(id); return; }
+  if (b.dataset.a === 'add') { A.addClipCut(id); return; }
+  if (b.dataset.a === 'rm') { A.removeClip(id); A.emit('toast', 'Clip removed from this video. The file stays in your folder. ⌘Z brings it back.'); return; }
   const j = b.dataset.a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= A.P.clips.length) return;
   A.snap('reorder', true); [A.P.clips[i], A.P.clips[j]] = [A.P.clips[j], A.P.clips[i]];
   // keep the timeline order in clip order
-  const order = new Map(A.P.clips.map((c, k) => [c.id, k])); A.P.cuts.sort((a, b) => order.get(a.clip) - order.get(b.clip) || a.in - b.in);
+  const an = A.anchors();
+  const order = new Map(A.P.clips.map((c, k) => [c.id, k])); A.P.cuts.sort((a, b) => order.get(a.clip) - order.get(b.clip) || a.in - b.in); A.follow(an);
   A.changed('reorder'); renderClips();
 });
-const confirmRemove = () => true;
-const addAndCopy = async files => { const vids = [...files].filter(A.isVideo); if (!vids.length) return; if (A.folder.dir) await A.folder.copyIntoFolder(vids); await A.addFiles(vids); $('autoMsg').textContent = 'Clips added. Press Make my edit.'; };
+const addAndCopy = async files => { const vids = [...files].filter(A.isVideo); if (!vids.length) return; if (A.folder.real()) await A.folder.copyIntoFolder(vids); await A.addFiles(vids); if (!A.folder.real()) A.folder.copyIntoFolder(vids); $('autoMsg').textContent = 'Clips added. Press Make my edit.'; };
+/* anything dropped or chosen: videos become clips, photos and sounds wait in the Media list */
+A.importFiles = async files => { files = await A.heicFiles([...files]); const vids = files.filter(f => A.kindOf(f) === 'video'), ext = files.filter(f => ['image', 'audio'].includes(A.kindOf(f))), bad = files.length - vids.length - ext.length; if (vids.length) await addAndCopy(vids); for (const f of ext) await A.addToBin(f); if (ext.length) A.emit('toast', A.P.clips.length ? 'Added to Media. Press + or drag it to the timeline.' : 'Added to Media. Now import your main video clip.'); if (bad) A.emit('toast', bad + ' file(s) were skipped. Use videos, photos or sounds.'); renderClips(); };
 $('drop').onclick = () => $('fileIn').click(); $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileIn').click(); } };
-$('fileIn').onchange = e => { addAndCopy(e.target.files); e.target.value = ''; };
+$('fileIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; A.importFiles(f); };
 ['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('drop').classList.add('over'); } }));
 ['dragleave', 'drop'].forEach(t => window.addEventListener(t, e => { $('drop').classList.remove('over'); }));
 window.addEventListener('drop', async e => {
-  if (!e.dataTransfer?.files?.length) return; e.preventDefault();
-  const files = [...e.dataTransfer.files], onTl = !!e.target.closest?.('#tl'), at = onTl ? A.tlTimeAt(e) : A.state.t;
+  if (!e.dataTransfer?.files?.length) return; e.preventDefault(); if (A.P.kind === 'carousel') return;
+  const files = await A.heicFiles([...e.dataTransfer.files]), onTl = !!e.target.closest?.('#tl'), at = onTl ? A.tlTimeAt(e) : A.state.t, row = onTl ? A.dropRow(e, at) : {};
   const extras = files.filter(f => { const k = A.kindOf(f); return k === 'audio' || k === 'image' || (k === 'video' && onTl && A.P.clips.length); });
+  if (!onTl) return A.importFiles(files);
   const clips = files.filter(f => !extras.includes(f));
   if (clips.length) await addAndCopy(clips);
-  let t = at; for (const f of extras) { const it = await A.addMediaFile(f, t); if (it && A.kindOf(f) !== 'audio') t = it.end; }
+  let t = at; for (const f of extras) { const k = A.kindOf(f), snd = k === 'audio' || (k === 'video' && row.as === 'audio'), it = await A.addMediaFile(f, t, snd ? 'audio' : '', f === extras[0] && snd === (row.as === 'audio') ? row.to : -1); if (it && !snd) t = it.end; }
 });
-const addExtras = async (files, kind) => { if (!A.P.clips.length) { A.emit('toast', 'Add your main clips first, then add layers on top.'); return; } if (!A.folder.dir) A.emit('toast', 'Tip: open your video folder first so these files are saved with the project.'); let t = A.state.t; for (const f of files) { const it = await A.addMediaFile(f, t); if (it && kind !== 'audio') t = it.end; } };
+const addExtras = async (files, kind) => { if (!A.P.clips.length) { A.emit('toast', 'Add your main clips first, then add layers on top.'); return; } files = await A.heicFiles(files); let t = A.state.t; for (const f of files) { const it = await A.addMediaFile(f, t); if (it && kind !== 'audio') t = it.end; } };
 $('mediaIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addExtras(f, 'media'); };
 $('audioIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addExtras(f, 'audio'); };
-$('musicIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (A.folder.dir) await A.folder.copyIntoFolder([f]); A.snap('music', true); A.setMusic(f); A.renderInspector(); e.target.value = ''; };
+$('musicIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; await A.folder.copyIntoFolder([f]); A.snap('music', true); A.setMusic(f); A.renderInspector(); e.target.value = ''; };
 $('srtIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; e.target.value = '';
   const ts = t => { const m = t.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000 : 0; };
@@ -125,31 +139,40 @@ $('srtIn').onchange = async e => {
 
 /* ---------- auto edit ---------- */
 A.on('capprog', (p, m) => { $('capProg').style.width = (p * 100) + '%'; $('autoMsg').textContent = m; });
+$('bRecap').onclick = async () => {
+  if (A.capBusy || A.state.busy) return; const say = m => { $('autoMsg').textContent = $('capMsg').textContent = m; };
+  if (!A.P.clips.some(c => A.media[c.id]?.pcm)) return say('Add a clip first.');
+  $('bRecap').disabled = $('bAuto').disabled = true; $('bRecap').textContent = 'Writing captions…';
+  try { if (await A.makeCaptions({ onMsg: say, force: true })) { A.emit('toast', 'New captions are ready. ⌘Z brings the old ones back.'); A.renderTimeline(); A.redraw(); } }
+  finally { $('bRecap').disabled = $('bAuto').disabled = false; $('bRecap').textContent = 'Redo captions'; }
+};
+/* captions from before v2.4.0 where the engine got stuck on one word */
+A.on('clips', () => { const c = A.P.clips.find(c => A.media[c.id]?.pcm && !A.media[c.id].told && A.stuck(c.raw)); if (!c || A.capBusy) return; A.media[c.id].told = 1; const m = 'Some captions in this video repeat the same word by mistake. Press Redo captions (Captions, then Words) to write them again.'; $('autoMsg').textContent = m; A.emit('toast', m); });
 $('bAuto').onclick = async () => {
   if (!A.P.clips.length) { $('autoMsg').textContent = 'Add clips first.'; return; }
   if (!A.allReady()) { $('autoMsg').textContent = 'Still reading the clips… try again in a moment.'; return; }
   $('bAuto').disabled = true;
-  try { await A.autoEdit({ onMsg: m => $('autoMsg').textContent = m }); $('capProg').style.width = '0'; if (!A.P.settings.autoCap) $('autoMsg').textContent = 'Done. Press Play to watch it.'; A.seek(0); }
+  try { await A.autoEdit({ onMsg: m => $('autoMsg').textContent = m }); $('capProg').style.width = '0'; if (!A.P.settings.autoCap) $('autoMsg').textContent = 'Done. Press Play to watch it.'; A.seek(0); A.setBase(); }
   finally { $('bAuto').disabled = false; }
 };
 
 /* ---------- transport + export ---------- */
-function updateButtons() { const ok = A.P.cuts.length > 0 && !A.state.busy; $('bPlay').disabled = !A.P.cuts.length; $('bExport').disabled = !ok; $('bXml').disabled = !ok; $('bCheck').disabled = !ok; $('bCover').disabled = !A.P.clips.length; $('bPlay').textContent = A.state.busy ? '⏸ Pause' : '▶ Play'; }
+function updateButtons() { const ok = A.P.cuts.length > 0 && !A.state.busy, car = A.P.kind === 'carousel'; $('bPlay').disabled = !A.P.cuts.length; $('bExport').disabled = !ok; $('bXml').disabled = !ok; $('bCheck').disabled = !ok && !car; $('bCover').disabled = !A.P.clips.length; $('bPlay').innerHTML = A.icon(A.state.busy ? 'pause' : 'play', 22); $('bPlay').setAttribute('aria-label', A.state.busy ? 'Pause' : 'Play'); }
 A.on('busy', updateButtons);
-A.togglePlay = () => { if (A.state.busy) { A.stop(); return; } let from = A.state.t; if (from >= A.total() - .05) from = 0; A.play({ from, onProg: p => $('prog').style.width = (p * 100) + '%' }).catch(e => say(e.message)).finally(() => { $('prog').style.width = '0'; }); };
+A.togglePlay = () => { if (A.state.busy) { A.stop(); return; } let from = A.state.t; if (from >= A.total() - .05) from = 0; A.play({ from, onProg: p => $('prog').style.width = (p * 100) + '%' }).catch(e => A.emit('toast', e.message)).finally(() => { $('prog').style.width = '0'; }); };
 $('bPlay').onclick = A.togglePlay;
 const baseName = () => { const d = new Date(); return 'aya_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '_' + ((A.P.settings.hookText || A.P.name || 'video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'video'); };
 $('bExport').onclick = async () => {
   if (A.P.settings.autoCap && A.P.clips.some(c => A.media[c.id]?.pcm && !A.P.captions.some(k => k.clip === c.id))) { say('Writing captions first…'); const ok = await A.makeCaptions({ onMsg: say }); if (!ok) return; }
-  $('out').innerHTML = ''; say('Exporting… keep this window open and visible.');
+  await A.loadFonts(); $('out').innerHTML = ''; say('Exporting…'); A.exporting = true;
   try {
-    const r = await A.play({ record: true, onProg: p => $('prog').style.width = (p * 100) + '%' }); $('prog').style.width = '0';
+    const r = await A.exportVideo({ onProg: p => { $('prog').style.width = (p * 100) + '%'; say(`Exporting… ${Math.round(p * 100)}%`); } }); $('prog').style.width = '0';
     if (!r) { say('Stopped.'); return; }
     const name = baseName() + '.' + r.ext, u = URL.createObjectURL(r.blob);
-    let where = ''; if (A.folder.dir) { try { where = await A.folder.saveExport(name, r.blob); } catch (e) {} }
-    $('out').innerHTML = `<video src="${u}" controls playsinline></video>${where ? `<p><b>Saved in your folder:</b> ${esc(where)}</p>` : ''}<a href="${u}" download="${esc(name)}">Download (${(r.blob.size / 1048576).toFixed(1)} MB)</a><p class="hint">${r.ext === 'mp4' ? 'MP4, 1080×1920, ready for TikTok.' : 'This browser made a WebM file; for MP4 use Chrome on a Mac.'}</p>`;
+    let where = ''; if (A.folder.real()) { try { where = await A.folder.saveExport(name, r.blob); } catch (e) {} }
+    $('out').innerHTML = `<video src="${u}" controls playsinline></video>${where ? `<p><b>Saved in your folder:</b> ${esc(where)}</p>` : ''}<a href="${u}" download="${esc(name)}">Download (${(r.blob.size / 1048576).toFixed(1)} MB)</a><p class="hint">${r.ext === 'mp4' ? `MP4, ${A.P.settings.expRes === '4k' ? '2160×3840 (4K)' : '1080×1920'}, ${A.P.settings.expFps} fps, ready to upload.` : 'This browser made a WebM file; for MP4 use Chrome on a Mac.'}</p>`;
     A.addLog('Exported ' + name); A.changed('export'); say('Done! Check it, then upload.');
-  } catch (e) { say(e.message); }
+  } catch (e) { say(e.message); } finally { A.exporting = false; }
 };
 
 /* ---------- XML + SRT for Premiere / DaVinci ---------- */
@@ -157,35 +180,35 @@ const xe = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;',
 const srtTime = t => { const ms = Math.max(0, Math.round(t * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
 A.chans = {};   // file path -> number of audio channels (0 = no sound)
 A.readChannels = async () => {
-  const L = [...A.P.layers.filter(l => l.type === 'media' && l.kind !== 'image'), ...A.P.audios].map(i => [i.file, A.xfiles[i.file]]);
+  const L = [...A.P.layers.filter(l => l.type === 'media' && l.kind !== 'image'), ...A.P.audios].map(i => [i.file, A.fileOf(i)]);
   if (A.P.audio.musicFile && A.music?.file) L.push([A.P.audio.musicFile, A.music.file]);
   for (const [p, f] of L) { if (!f || p in A.chans) continue; try { A.chans[p] = (await new OfflineAudioContext(1, 8000, 8000).decodeAudioData(await f.arrayBuffer())).numberOfChannels; } catch (e) { A.chans[p] = 0; } }
 };
 A.buildXml = name => {
   const FPS = 30, fr = t => Math.round(t * FPS), rate = `<rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>`, max = A.maxLen();
-  let pos = 0; const segs = [];
-  for (const c of A.P.cuts) { if (pos >= fr(max)) break; const a = fr(c.in), len = Math.min(fr(c.out) - a, fr(max) - pos); if (len < 2) continue; segs.push({ c, inF: a, outF: a + len, st: pos, en: pos + len }); pos += len; }
+  let pos = 0, nA = 0; const segs = [];   // au = place on the sound track; 0 = no sound here (frozen, muted, or unlinked: that sound has its own track)
+  for (const c of A.P.cuts) { if (pos >= fr(max)) break; const fz = +c.freeze > 0, len = Math.min(fz ? fr(c.freeze) : fr(c.out) - fr(c.in), fr(max) - pos), a = fz ? Math.max(0, Math.min(fr(c.in), fr(A.P.clips.find(q => q.id === c.clip)?.dur || 1e6) - len)) : fr(c.in); if (len < 2) continue; segs.push({ c, fz, au: fz || c.snd || +(c.vol ?? 1) === 0 ? 0 : ++nA, inF: a, outF: a + len, st: pos, en: pos + len }); pos += len; }
   // Premiere shows files at their own size: scale each one to the 1080x1920 frame (4K phone clips would look zoomed in 2x)
   const fitOf = (w, h) => { if (!w || !h) return 1; const a = 1080 / w, b = 1920 / h; return A.P.settings.fit === 'blur' && h / w <= 1.6 ? Math.min(a, b) : Math.max(a, b); };
   const motion = (k, pos) => (Math.abs(k - 1) < .004 && !pos) ? '' : `<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${+(k * 100).toFixed(1)}</value></parameter>${pos ? `<parameter><parameterid>center</parameterid><name>Center</name><value><horiz>${pos[0].toFixed(5)}</horiz><vert>${pos[1].toFixed(5)}</vert></value></parameter>` : ''}</effect></filter>`;
   const seen = new Set(), clipOf = id => A.P.clips.find(c => c.id === id), idx = id => A.P.clips.findIndex(c => c.id === id) + 1;
   const fileEl = id => { const c = clipOf(id), fid = 'file-' + idx(id); if (seen.has(fid)) return `<file id="${fid}"/>`; seen.add(fid); return `<file id="${fid}"><name>${xe(c.file)}</name><pathurl>file://localhost/${xe(encodeURIComponent(c.file))}</pathurl>${rate}<duration>${fr(c.dur)}</duration><media><video><samplecharacteristics><width>${c.w}</width><height>${c.h}</height></samplecharacteristics></video><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>${A.media[id]?.ch || 2}</channelcount></audio></media></file>`; };
-  const link = i => `<link><linkclipref>v-${i}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex><clipindex>${i}</clipindex></link><link><linkclipref>a-${i}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex><clipindex>${i}</clipindex></link>`;
-  const v = segs.map((g, i) => `<clipitem id="v-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out>${fileEl(g.c.clip)}${motion(fitOf(clipOf(g.c.clip).w, clipOf(g.c.clip).h) * (g.c.zoom ? 1.1 : 1))}${link(i + 1)}</clipitem>`).join('');
-  const a = segs.map((g, i) => `<clipitem id="a-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out><file id="file-${idx(g.c.clip)}"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>${link(i + 1)}</clipitem>`).join('');
+  const link = (i, au) => !au ? '' : `<link><linkclipref>v-${i}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex><clipindex>${i}</clipindex></link><link><linkclipref>a-${i}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex><clipindex>${au}</clipindex></link>`;
+  const v = segs.map((g, i) => `<clipitem id="v-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out>${fileEl(g.c.clip)}${motion(fitOf(clipOf(g.c.clip).w, clipOf(g.c.clip).h) * (g.c.zoom ? 1.1 : 1) * (g.c.z || 1), g.c.x || g.c.y ? [(g.c.x || 0) * 1080 / (clipOf(g.c.clip).w || 1080), (g.c.y || 0) * 1920 / (clipOf(g.c.clip).h || 1920)] : null)}${link(i + 1, g.au)}</clipitem>`).join('');
+  const a = segs.map((g, i) => !g.au ? '' : `<clipitem id="a-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out><file id="file-${idx(g.c.clip)}"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>${link(i + 1, g.au)}</clipitem>`).join('');
   // Premiere refuses to link a file when the channel count is wrong (mono voice recordings)
   const chOf = p => A.chans[p] ?? 2;
-  const mus = A.P.audio.musicFile ? `<track><clipitem id="m-1"><name>${xe(A.P.audio.musicFile)}</name><enabled>TRUE</enabled>${rate}<start>0</start><end>${pos}</end><in>0</in><out>${pos}</out><file id="file-music"><name>${xe(A.P.audio.musicFile)}</name><pathurl>file://localhost/${xe(encodeURIComponent(A.P.audio.musicFile))}</pathurl>${rate}<media><audio><channelcount>${chOf(A.P.audio.musicFile) || 2}</channelcount></audio></media></file><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>` : '';
+  const mus = A.P.audio.musicFile && !A.row('music').mute ? `<track><clipitem id="m-1"><name>${xe(A.P.audio.musicFile)}</name><enabled>TRUE</enabled>${rate}<start>0</start><end>${pos}</end><in>0</in><out>${pos}</out><file id="file-music"><name>${xe(A.P.audio.musicFile)}</name><pathurl>file://localhost/${xe(encodeURIComponent(A.P.audio.musicFile))}</pathurl>${rate}<media><audio><channelcount>${chOf(A.P.audio.musicFile) || 2}</channelcount></audio></media></file><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>` : '';
   const pathUrl = p => 'file://localhost/' + String(p).split('/').map(encodeURIComponent).join('/'), fid = p => 'x-' + String(p).replace(/[^a-z0-9]/gi, '_'), seenX = new Set();
-  const xFile = (p, kind, dur) => { if (seenX.has(p)) return `<file id="${xe(fid(p))}"/>`; seenX.add(p); const x = Object.values(A.xel).find(e => e.path === p) || {}; return `<file id="${xe(fid(p))}"><name>${xe(p.split('/').pop())}</name><pathurl>${xe(pathUrl(p))}</pathurl>${rate}<duration>${fr(x.dur || dur || 10)}</duration><media>${kind !== 'audio' ? `<video><samplecharacteristics><width>${x.w || 1080}</width><height>${x.h || 1920}</height></samplecharacteristics></video>` : ''}${kind !== 'image' && chOf(p) ? `<audio><channelcount>${chOf(p)}</channelcount></audio>` : ''}</media></file>`; };
+  const xFile = (p, kind, dur) => { if (seenX.has(p)) return `<file id="${xe(fid(p))}"/>`; seenX.add(p); const x = Object.values(A.xel).find(e => String(e.path).endsWith(p)) || {}; return `<file id="${xe(fid(p))}"><name>${xe(p.split('/').pop())}</name><pathurl>${xe(pathUrl(p))}</pathurl>${rate}<duration>${fr(x.dur || dur || 10)}</duration><media>${kind !== 'audio' ? `<video><samplecharacteristics><width>${x.w || 1080}</width><height>${x.h || 1920}</height></samplecharacteristics></video>` : ''}${kind !== 'image' && chOf(p) ? `<audio><channelcount>${chOf(p)}</channelcount></audio>` : ''}</media></file>`; };
   const mediaMotion = l => { const x = A.xel[l.id] || {}, w = x.w || 1080, h = x.h || 1920; if (l.full) return motion(Math.max(1080 / w, 1920 / h)); const k = (+l.scale || .6) * 1080 / w; return motion(k, [(l.x - .5) * 1080 / w, (l.y - .5) * 1920 / h]); };
-  const ml = A.P.layers.filter(l => l.type === 'media' && l.start < max).sort((a, b) => a.start - b.start), vTracks = [];
+  const ml = A.P.layers.filter(l => l.type === 'media' && !l.hide && l.start < max).sort((a, b) => a.start - b.start), vTracks = [];
   ml.forEach(l => { let tr = vTracks.find(T => T.end <= l.start); if (!tr) { tr = { end: 0, items: [] }; vTracks.push(tr); } tr.items.push(l); tr.end = l.end; });
   const vx = vTracks.map((T, ti) => `<track>${T.items.map((l, i) => { const st = fr(l.start), en = Math.min(fr(l.end), pos), inF = fr(l.in || 0); return `<clipitem id="mx-${ti}-${i}"><name>${xe(l.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(l.file, l.kind, l.end - l.start + (l.in || 0))}${mediaMotion(l)}</clipitem>`; }).join('')}</track>`).join('');
-  const ax = A.P.audios.filter(a => a.start < max).map((a, i) => { const st = fr(a.start), en = Math.min(fr(a.end), pos), inF = fr(a.in || 0); return `<track><clipitem id="ax-${i}"><name>${xe(a.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(a.file, 'audio', a.end - a.start + (a.in || 0))}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>`; }).join('');
+  const ax = A.P.audios.filter(a => !a.hide && a.start < max).map((a, i) => { const st = fr(a.start), en = Math.min(fr(a.end), pos), inF = fr(a.in || 0); return `<track><clipitem id="ax-${i}"><name>${xe(a.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(a.file, a.src ? 'video' : 'audio', a.src ? A.P.clips.find(c => c.id === a.src)?.dur : a.end - a.start + (a.in || 0))}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>`; }).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq-1"><name>${xe(name)}</name><duration>${pos}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>1080</width><height>1920</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></format><track>${v}</track>${vx}</video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><track>${a}</track>${mus}${ax}</audio></media></sequence></xmeml>`;
   const lines = [];
-  segs.forEach(g => { const s0 = g.inF / 30, s1 = g.outF / 30, off = g.st / 30; A.P.captions.filter(k => k.clip === g.c.clip && k.t.trim()).forEach(k => { const x = Math.max(s0, k.a), y = Math.min(s1, k.z); if (y - x > .05) lines.push({ a: off + x - s0, z: off + y - s0, t: k.t.trim() }); }); });
+  segs.forEach(g => { const s0 = g.inF / 30, s1 = g.outF / 30, off = g.st / 30; A.P.captions.filter(k => k.clip === g.c.clip && k.t.trim()).forEach(k => { if (g.fz) { if (k.a <= g.c.in && k.z > g.c.in) lines.push({ a: off, z: g.en / 30, t: k.t.trim() }); return; } const x = Math.max(s0, k.a), y = Math.min(s1, k.z); if (y - x > .05) lines.push({ a: off + x - s0, z: off + y - s0, t: k.t.trim() }); }); });
   for (let i = lines.length - 1; i > 0; i--) { const p = lines[i - 1], q = lines[i]; if (p.t === q.t && q.a - p.z < .1) { p.z = q.z; lines.splice(i, 1); } }
   const srt = lines.map((l, i) => `${i + 1}\n${srtTime(l.a)} --> ${srtTime(l.z)}\n${l.t}\n`).join('\n');
   return { xml, srt, lines: lines.length, cuts: segs.length, total: pos / 30 };
@@ -194,8 +217,8 @@ $('bXml').onclick = async () => {
   $('xmlOut').textContent = 'Making the Premiere file…'; await A.readChannels();
   const base = baseName(), r = A.buildXml(base);
   const xb = new Blob([r.xml], { type: 'application/xml' }), sb = new Blob([r.srt], { type: 'text/plain' });
-  let saved = ''; if (A.folder.dir) { try { await A.folder.writeFile(base + '.xml', xb); if (r.lines) await A.folder.writeFile(base + '.srt', sb); saved = 'Saved next to your clips: ' + base + '.xml' + (r.lines ? ' + .srt' : ''); } catch (e) {} }
-  $('xmlOut').innerHTML = `<p>${saved ? esc(saved) + '<br>' : ''}<a href="${URL.createObjectURL(xb)}" download="${esc(base)}.xml">Download .xml</a>${r.lines ? ` · <a href="${URL.createObjectURL(sb)}" download="${esc(base)}.srt">Download captions .srt</a>` : ''}</p><p>${r.cuts} cuts, ${A.fmt(r.total)}, 1080×1920 at 30 fps. Import the .xml in Premiere (File → Import) or DaVinci (File → Import → Timeline). If Premiere says media is missing, click Locate and pick the file in this video folder; it finds the rest by itself. Text layers, speed and color stay in Aya Editor.</p>`;
+  let saved = ''; if (A.folder.real()) { try { await A.folder.writeFile(base + '.xml', xb); if (r.lines) await A.folder.writeFile(base + '.srt', sb); saved = 'Saved next to your clips: ' + base + '.xml' + (r.lines ? ' + .srt' : ''); } catch (e) {} }
+  $('xmlOut').innerHTML = `<p>${saved ? esc(saved) + '<br>' : ''}<a href="${URL.createObjectURL(xb)}" download="${esc(base)}.xml">Download .xml</a>${r.lines ? ` · <a href="${URL.createObjectURL(sb)}" download="${esc(base)}.srt">Download captions .srt</a>` : ''}</p><p>${r.cuts} cuts, ${A.fmt(r.total)}, 1080×1920 at 30 fps. Import the .xml in Premiere (File → Import) or DaVinci (File → Import → Timeline). If Premiere says media is missing, click Locate and pick the file in this video folder; it finds the rest by itself. Text layers, transitions, keyframes, speed, volume, color, filters and effects stay in Aya Editor.${A.P.cuts.some(c => +c.freeze > 0) ? ' <b>A frozen picture plays as normal video there</b>, with the same length and no sound: use Frame Hold in Premiere or Freeze Frame in DaVinci.' : ''}</p>`;
 };
 
 /* ---------- timeline toolbar + keys ---------- */
@@ -203,55 +226,24 @@ $('bUndo').onclick = A.undo; $('bRedo').onclick = A.redo;
 $('bSplit').onclick = () => A.splitAt(A.state.t); $('bDel').onclick = A.deleteSel;
 $('bAddText').onclick = () => A.addText(); $('bAddCard').onclick = A.addCard;
 $('sfxAdd').onchange = e => { if (e.target.value) A.addSfx(e.target.value); e.target.value = ''; };
-const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
-let vDown = false;
-window.addEventListener('keydown', e => {
-  if ($('noteBox').classList.contains('on') || typing(e) || $('modal').classList.contains('on')) return;
-  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
-  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? A.redo() : A.undo(); }
-  else if (mod && k === 'y') { e.preventDefault(); A.redo(); }
-  else if (mod && k === 'c') { if (A.copySel()) e.preventDefault(); }
-  else if (mod && k === 'v') { e.preventDefault(); A.paste(); }
-  else if (mod && k === 'd') { e.preventDefault(); A.duplicate(); }
-  else if (mod && k === 'g') { e.preventDefault(); A.groupSel(); }
-  else if (mod) return;
-  else if (k === ' ') { e.preventDefault(); A.togglePlay(); }
-  else if (k === 's') A.splitAt(A.state.t);
-  else if (k === 'backspace' || k === 'delete') { e.preventDefault(); A.deleteSel(); }
-  else if (k === 'n') { e.preventDefault(); openNote(); }
-  else if (k === 'v' && !vDown && !e.repeat) { vDown = true; startVoice(); }
-  else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); A.seek(A.state.t + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30)); }
-  else if (k === 'escape') A.select(null);
-});
-window.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v' && vDown) { vDown = false; stopVoice(); } });
-
 /* ---------- notes ---------- */
+const voiceOn = v => { $('bVoice').classList.toggle('rec', v); };
 function openNote() { if (A.state.busy) A.stop(); $('noteAt').textContent = A.fmtT(A.state.t); $('noteIn').value = ''; $('noteBox').classList.add('on'); setTimeout(() => $('noteIn').focus(), 20); }
 $('noteIn').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = $('noteIn').value.trim(); $('noteBox').classList.remove('on'); if (v) A.addNote(v); } else if (e.key === 'Escape') $('noteBox').classList.remove('on'); });
 $('bNote').onclick = openNote;
 let recOn = false;
-async function startVoice() { if (recOn) return; if (A.state.busy) A.stop(); try { await A.voiceStart(); recOn = true; $('bVoice').textContent = '● Recording… (release V / click)'; } catch (e) { A.emit('toast', 'Microphone not allowed. Allow it in Chrome, or press N to type.'); } }
-async function stopVoice() { if (!recOn) return; recOn = false; $('bVoice').textContent = '… writing your note'; const at = A.state.t; try { const text = await A.voiceStop(); if (text) { A.seek(at); A.addNote(text); } else A.emit('toast', 'Didn\'t catch that. Try again.'); } catch (e) { A.emit('toast', 'Voice note failed: ' + e.message); } $('bVoice').textContent = '🎙 Voice (V)'; }
-$('bVoice').onclick = () => recOn ? stopVoice() : startVoice();
-$('bSend').onclick = async () => {
-  if (!A.folder.dir) { A.modal('<h2>Choose a folder first</h2><p>The AI editor works on the video folder on your Mac. Press <b>Open video folder</b> (top), pick the folder with your clips, then send again.</p>'); return; }
-  try {
-    const n = await A.folder.sendToAI(); A.renderNotes(); A.renderTimeline();
-    const msg = `Aya AI Editor: do my notes in "${A.folder.name}"`;
-    A.modal(`<h2>${n} note${n > 1 ? 's' : ''} sent ✓</h2><p>Now open the <b>Claude</b> app and say:</p><div class="say" id="sayTxt">${esc(msg)}</div><button id="bCopySay">Copy message</button><p class="hint">Keep this editor open. When Claude saves, the edit updates here by itself and each note shows Claude's reply. ⌘Z undoes it if you don't like it.</p>`);
-    $('bCopySay').onclick = async () => { try { await navigator.clipboard.writeText(msg); $('bCopySay').textContent = 'Copied ✓'; } catch (e) {} };
-  } catch (e) { A.emit('toast', e.message); }
-};
+async function startVoice() { if (recOn) return; if (A.state.busy) A.stop(); try { await A.voiceStart(); recOn = true; voiceOn(true); A.emit('toast', '● Recording your note… Click the microphone again when you are done.'); } catch (e) { A.emit('toast', 'Microphone not allowed. Allow it in Chrome, or type your note.'); } }
+async function stopVoice() { if (!recOn) return; recOn = false; voiceOn(false); A.emit('toast', 'Writing your note…'); const at = A.state.t; try { const text = await A.voiceStop(); if (text) { A.seek(at); A.addNote(text); } else A.emit('toast', 'Didn\'t catch that. Try again.'); } catch (e) { A.emit('toast', 'Voice note failed: ' + e.message); } }
+$('bVoice').onclick = () => recOn ? stopVoice() : startVoice(); Object.assign(A, { openNote, startVoice, stopVoice });
 A.on('claude', () => { A.renderNotes(); const q = A.P.notes.filter(n => n.status === 'question'); if (q.length) A.emit('toast', 'Claude has ' + q.length + ' question(s) in your notes.'); });
 
 /* ---------- folder ---------- */
 $('bFolder').onclick = async () => { try { await A.folder.pick(); } catch (e) { if (e.name !== 'AbortError') A.emit('toast', e.message); } };
-A.on('project', () => { $('projName').textContent = A.folder.name || A.P.name; A.syncSettingsUI(); renderClips(); A.sels = []; A.renderTimeline(); A.renderInspector(); A.seek(0); });
-A.on('saved', () => { $('saveState').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); });
+A.on('project', () => { if (!document.body.classList.contains('std')) tab(false); A.syncSettingsUI(); renderClips(); A.sels = []; A.renderTimeline(); A.renderInspector(); A.seek(0); });
 
 /* ---------- re-render on any change ---------- */
 let raf = 0;
-A.on('change', what => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { A.renderTimeline(); if (!document.activeElement || !$('insp').contains(document.activeElement)) A.renderInspector(); else A.renderNotes(); updateButtons(); A.redraw(); if (what === 'undo' || what === 'redo') { A.syncSettingsUI(); renderClips(); } }); });
+A.on('change', what => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { A.renderTimeline(); if (!document.activeElement || !$('insp').contains(document.activeElement)) A.renderInspector(); else A.renderNotes(); updateButtons(); A.redraw(); if (what === 'undo' || what === 'redo' || what === 'lock') { A.syncSettingsUI(); } renderClips.t = clearTimeout(renderClips.t) || setTimeout(renderClips, what === 'undo' || what === 'redo' ? 0 : 250); }); });
 A.on('clips', () => { renderClips(); A.redraw(); });
 A.on('history', () => { $('bUndo').disabled = !A.canUndo(); $('bRedo').disabled = !A.canRedo(); });
 
@@ -380,14 +372,14 @@ A.copyStyle = async (file, label, onP = () => {}) => {
     if (!capFrame) { v.currentTime = dur * .5; await A.once(v, 'seeked'); fx.drawImage(v, 0, 0, fc.width, fc.height); capFrame = fc.toDataURL('image/jpeg', .7); }
     const set = { maxLen: [15, 30, 60, 90, 180].find(x => x >= dur - 1) || 9999 };
     if (shot < 1.6) Object.assign(set, { cut: true, gap: .25, zoom: true, speed: 1.1, sens: 60 }); else if (shot < 3.5) Object.assign(set, { cut: true, gap: .4, zoom: true, speed: 1, sens: 50 }); else Object.assign(set, { cut: true, gap: .7, zoom: false, speed: 1 });
-    set.color = 'match'; set.grade = { lum: Lu, con: Con, sat: Sat, warm: R - B };
+    set.color = 'match'; set.colorAmt = 1; set.colorAdj = {}; set.grade = { lum: Lu, con: Con, sat: Sat, warm: R - B };
     set.music = music ? .28 : .1; set.autoCap = capM.length > 0 || A.P.settings.autoCap;
     const capG = bestGroup(capM, 2), hookG = bestGroup(hookM, 1), perT = {}; capG.forEach(m => perT[m.t] = (perT[m.t] || 0) + (m.clean ? m.clean.split(' ').length : 0));
     const wl = Object.values(perT).filter(Boolean), avgW = wl.length ? wl.reduce((a, b) => a + b, 0) / wl.length : 0;
     if (capG.length) capFrame = frames[capG[0].t];
     const cap = mergeLook(capG, avgW), hk = mergeLook(hookG, 4);
     hook = hookG.length ? hookG.sort((a, b) => b.conf - a.conf)[0].clean || '' : ''; if (hook.split(' ').filter(w => w.replace(/[^A-Za-zÑñ]/g, '').length >= 3).length < 2) hook = '';   // misread scraps are not a hook
-    if (cap) { set.capCustom = cap.look; set.capStyle = 'copied'; set.capSize = cap.size; set.capY = cap.y; set.capWords = avgW <= 1.3 ? 1 : avgW <= 2.4 ? 2 : avgW <= 3.8 ? 3 : avgW <= 6.5 ? 5 : 8; }
+    if (cap) { set.capCustom = cap.look; set.capStyle = 'copied'; set.capFont = set.capMove = set.capAccent = ''; set.capSize = cap.size; set.capY = cap.y; set.capWords = avgW <= 1.3 ? 1 : avgW <= 2.4 ? 2 : avgW <= 3.8 ? 3 : avgW <= 6.5 ? 5 : 8; }
     if (hk) { set.hookCustom = hk.look; set.hookStyle = 'copiedHook'; set.hookSize = hk.size; set.hookY = hk.y; set.hookSec = 3; }
     const name = 'Copied: ' + (label ? label + ' · ' : '') + file.name.replace(/\.[^.]+$/, '').slice(0, 22);
     const p = store.get('presets', {}); p[name] = set; store.set('presets', p); presetList();
@@ -433,8 +425,8 @@ function drawInspo() { $('inList').innerHTML = inspo.length ? inspo.map((x, i) =
 $('inList').addEventListener('click', e => { const x = e.target.dataset.x; if (x !== undefined) { inspo.splice(+x, 1); drawInspo(); } });
 $('inFile').onchange = () => { const f = $('inFile').files[0]; $('inFileName').textContent = f ? 'Will copy the style of: ' + f.name : ''; };
 $('inAdd').onclick = async () => { const l = $('inLink').value.trim(), f = $('inFile').files[0]; let n = $('inNote').value.trim(); if (!l && !n && !f) return; let preset = ''; if (f) { $('inAdd').disabled = true; $('inFileName').textContent = 'Studying the video… about a minute.'; const r = await A.copyStyle(f, $('inTag').value).catch(() => null); $('inAdd').disabled = false; if (r) { preset = r.name; n = (n ? n + ' · ' : '') + r.short; $('inFileName').textContent = 'Done. Template "' + r.name + '" is ready in Edit.'; } else $('inFileName').textContent = 'Could not read that video. Try an MP4 file.'; } inspo.unshift({ l: l || '(no link)', n, g: $('inTag').value, p: preset }); $('inLink').value = $('inNote').value = ''; $('inFile').value = ''; drawInspo(); };
-$('bkCopy').onclick = async () => { const t = JSON.stringify({ presets: store.get('presets', {}), chk, inspo }); $('bkText').value = t; try { await navigator.clipboard.writeText(t); $('bkMsg').textContent = 'Copied. Paste it into your notes or send it to yourself.'; } catch (e) { $('bkText').select(); $('bkMsg').textContent = 'Copy the text in the box.'; } };
-$('bkLoad').onclick = () => { try { const o = JSON.parse($('bkText').value); if (o.presets) store.set('presets', o.presets); if (o.chk) chk = o.chk; if (o.inspo) inspo = o.inspo; drawChk(); drawInspo(); presetList(); $('bkMsg').textContent = 'Backup loaded.'; } catch (e) { $('bkMsg').textContent = 'That backup text isn\'t valid.'; } };
+$('bkCopy').onclick = async () => { const t = JSON.stringify({ presets: store.get('presets', {}), looks: store.get('looks', []), learn: store.get('learn', []), keys: store.get('keys', {}), chk, inspo }); $('bkText').value = t; try { await navigator.clipboard.writeText(t); $('bkMsg').textContent = 'Copied. Paste it into your notes or send it to yourself.'; } catch (e) { $('bkText').select(); $('bkMsg').textContent = 'Copy the text in the box.'; } };
+$('bkLoad').onclick = () => { try { const o = JSON.parse($('bkText').value); if (o.presets) store.set('presets', o.presets); if (Array.isArray(o.looks)) store.set('looks', o.looks); if (Array.isArray(o.learn)) store.set('learn', o.learn); if (o.keys && typeof o.keys === 'object') { store.set('keys', o.keys); A.emit('keys'); } if (o.chk) chk = o.chk; if (o.inspo) inspo = o.inspo; drawChk(); drawInspo(); presetList(); $('bkMsg').textContent = 'Backup loaded.'; } catch (e) { $('bkMsg').textContent = 'That backup text isn\'t valid.'; } };
 
 /* ---------- updates: app version + update files (.ayapack) ---------- */
 $('appVer').textContent = A.VERSION;
@@ -481,13 +473,13 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
   presetList();
   const last = store.get('lastPreset', 'b:Talking / kwento'), opts = [...$('preset').options].map(o => o.value);
   $('preset').value = opts.includes(last) ? last : opts[0];
-  const v = $('preset').value, o = v[0] === 'm' ? store.get('presets', {})[v.slice(2)] : BUILT[v.slice(2)]; if (o) { Object.assign(A.P.settings, (({ music, voice, ...s }) => s)(fromV1(o))); if (o.music != null) A.P.audio.music = o.music; }
+  A.on('fresh', usePreset); usePreset();
+  function usePreset() { const v = $('preset').value, o = v[0] === 'm' ? store.get('presets', {})[v.slice(2)] : BUILT[v.slice(2)]; if (o) { Object.assign(A.P.settings, (({ music, voice, ...s }) => s)(fromV1(o))); if (o.music != null) A.P.audio.music = o.music; } }
   A.syncSettingsUI(); drawChk(); drawInspo(); renderClips(); A.renderTimeline(); A.renderInspector(); A.redraw();
   if (document.fonts) Promise.all(['800 40px "AE TikTok"', '900 40px "AE Mont"', '800 40px "AE Poppins"', '800 40px "AE Nunito"', 'italic 700 40px "AE Playfair"'].map(f => document.fonts.load(f))).then(() => { drawCards(); A.redraw(); }).catch(() => {});
+  A.loadFonts().then(() => { drawCards(); A.redraw(); });
   const lite = await A.detectPower(); if (lite) $('autoMsg').textContent += ' This laptop is on the lighter side, so preview runs a little lighter; exports are full quality.';
   if (!A.folder.supported) A.emit('toast', 'Open this in Chrome on a laptop to save projects to a folder.');
-  const lastDir = A.folder.supported ? await A.folder.lastName() : '';
-  if (lastDir) { const b = document.createElement('button'); b.textContent = 'Open "' + lastDir + '" again'; b.onclick = async () => { try { if (await A.folder.reopenLast()) b.remove(); } catch (e) { A.emit('toast', e.message); } }; $('bFolder').after(b); }
 })();
 })();
 
@@ -498,15 +490,15 @@ const mc = document.createElement('canvas'); mc.width = W; mc.height = H; const 
 /* where a text/card layer sits on screen (px) */
 const rectOf = l => {
   if (l.type === 'card') { const s = l.size || 60, h = s * 1.3 + (l.sub ? s * .95 : 0) + 64; return { x0: l.x * W - 420, x1: l.x * W + 420, y0: l.y * H - h / 2, y1: l.y * H + h / 2 }; }
-  mg.clearRect(0, 0, W, H); const r = A.styled(mg, l.text || ' ', l.size || 80, l.x * W, l.y * H, 860, l.style || 'box') || { w: 0, h: 0 };
+  mg.clearRect(0, 0, W, H); const r = A.styled(mg, l.text || ' ', l.size || 80, l.x * W, l.y * H, 860, l.style || 'box', { font: l.font }) || { w: 0, h: 0 };
   return { x0: l.x * W - r.w / 2 - 8, x1: l.x * W + r.w / 2 + 8, y0: l.y * H - r.h / 2, y1: l.y * H + r.h / 2 };
 };
 const capRect = () => { const s = A.P.settings, sz = +s.capSize || 68, h = sz * 1.2 * 2; return { x0: 100, x1: W - 160, y0: (+s.capY || .615) * H - h / 2, y1: (+s.capY || .615) * H + h / 2 }; };
 const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-const name = l => '"' + String(l.type === 'card' ? l.title : l.text || '').slice(0, 28) + '"';
+const name = l => '"' + String(l.type === 'card' ? l.title : l.type === 'sticker' ? A.STICKERS[l.sticker]?.n || 'Sticker' : l.type === 'filter' ? 'Color filter' : l.type === 'effect' ? A.EFFECTS[l.fx]?.n || 'Effect' : l.text || '').slice(0, 28) + '"';
 A.checkEdit = () => {
   const s = A.P.settings, z = (A.SAFE[s.platform] || A.SAFE.tiktok).z, safe = { x0: z[3], x1: W - z[1], y0: z[0], y1: H - z[2] }, out = [];
-  const tot = A.total(), txt = A.P.layers.filter(l => l.type !== 'media' && l.start < tot);
+  const tot = A.total(), txt = A.P.layers.filter(l => l.type !== 'media' && l.type !== 'sticker' && !A.isFx(l) && l.start < tot);
   txt.forEach(l => {
     const r = rectOf(l), len = Math.min(l.end, tot) - l.start, chars = String(l.type === 'card' ? (l.title || '') + (l.sub || '') : l.text || '').length;
     if (r.y0 < safe.y0 || r.y1 > safe.y1 || r.x0 < safe.x0 - 20 || r.x1 > safe.x1 + 20) out.push({ who: 'Art Director', msg: `${name(l)} goes under the ${A.SAFE[s.platform]?.n || 'TikTok'} buttons or edge.`, fix: () => { const r = rectOf(l), h = (r.y1 - r.y0) / H, w = (r.x1 - r.x0) / W; l.y = A.clamp(l.y, safe.y0 / H + h / 2, safe.y1 / H - h / 2); l.x = A.clamp(l.x, safe.x0 / W + w / 2, safe.x1 / W - w / 2); } });
@@ -523,6 +515,7 @@ A.checkEdit = () => {
     const y = free(up) ? up : free(down) ? down : null; if (y !== null) b.y = +((y + h / 2) / H).toFixed(4); else { b.end = +tot.toFixed(2); b.start = +Math.max(0, tot - n).toFixed(2); a.end = Math.max(a.start + .5, Math.min(a.end, b.start)); }
   } }); }
   A.P.layers.filter(l => l.type !== 'media' && tot > 0 && l.start >= tot).forEach(l => out.push({ who: 'Motion Artist', msg: `${name(l)} starts after the video ends, so nobody will see it.`, fix: () => { const n = Math.min(tot, Math.max(1.5, l.end - l.start)); l.end = +tot.toFixed(2); l.start = +(tot - n).toFixed(2); } }));
+  if (A.hiddenTail() > .05) out.push({ who: 'Motion Artist', msg: `Your video is longer than Max length, so the last ${A.fmtT(A.hiddenTail())} will not be exported.`, fix: () => { const need = tot + A.hiddenTail(); s.maxLen = [60, 90, 180, 9999].find(v => v >= need); } });
   const starts = txt.map(l => l.start).sort((x, y) => x - y); for (let i = 1; i < starts.length; i++) if (Math.abs(starts[i] - starts[i - 1]) < .03) { out.push({ who: 'Motion Artist', msg: 'Two graphics pop in at the exact same moment. A small delay reads better.', fix: () => { const same = txt.filter(l => Math.abs(l.start - starts[i]) < .03); same.forEach((l, k) => { l.start += k * .15; }); } }); break; }
   if (s.autoCap !== false && A.P.captions.length) { const c = capRect(); if (c.y1 > safe.y1 || c.y0 < safe.y0) out.push({ who: 'Art Director', msg: 'Captions are too low; the TikTok caption and buttons cover them.', fix: () => s.capY = +((safe.y1 - (c.y1 - c.y0) / 2 - 10) / H).toFixed(3) }); if ((+s.capSize || 68) < 48) out.push({ who: 'Art Director', msg: 'Captions are too small to read on a phone.', fix: () => s.capSize = 58 }); }
   if (!txt.some(l => l.start < .6) && !(s.hookText || '').trim()) out.push({ who: 'Art Director', msg: 'No hook text in the first second. Most people decide in the first 3 seconds.', fix: null });
@@ -547,9 +540,9 @@ $('bCover').onclick = async () => {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), t = A.state.t;
   const info = A.cutAt(t), c0 = A.P.clips[0], el0 = c0 && A.media[c0.id]?.el;
   A.compose(g, t, info || (el0 ? { cut: { clip: c0.id, in: 0, out: c0.dur }, src: el0.currentTime } : null), { noCaps: true });
-  const s = A.P.settings; if (!A.visibleLayers(t).some(l => l.type !== 'media') && (s.hookText || '').trim()) A.styled(g, s.hookText.trim(), Math.max(96, +s.hookSize || 84), W / 2, H * .42, 900, s.hookStyle || 'box');
+  const s = A.P.settings; if (!A.visibleLayers(t).some(l => l.type === 'text' || l.type === 'card') && (s.hookText || '').trim()) A.styled(g, s.hookText.trim(), Math.max(96, +s.hookSize || 84), W / 2, H * .42, 900, s.hookStyle || 'box');
   const blob = await new Promise(r => c.toBlob(r, 'image/png')), nm = 'cover_' + A.fmt(t).replace(':', 'm') + 's.png';
-  if (A.folder.dir) { const p = await A.folder.saveExport(nm, blob); A.emit('toast', 'Cover saved: ' + p + ' (use it when you upload, if the app lets you pick a cover image)'); }
+  if (A.folder.real()) { const p = await A.folder.saveExport(nm, blob); A.emit('toast', 'Cover saved: ' + p + ' (use it when you upload, if the app lets you pick a cover image)'); }
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; a.click(); }
 };
 })();
