@@ -41,7 +41,7 @@ A.analyze = async clip => {
     const ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await m.file.arrayBuffer());
     const d = ab.getChannelData(0), win = 320, n = Math.floor(d.length / win), db = new Float32Array(n);
     for (let i = 0; i < n; i++) { let s = 0; for (let j = i * win; j < (i + 1) * win; j++) s += d[j] * d[j]; db[i] = 10 * Math.log10(s / win + 1e-10); }
-    m.env = db; m.pcm = new Float32Array(d);
+    m.env = db; m.pcm = new Float32Array(d); m.ch = ab.numberOfChannels;
   } catch (e) { m.env = null; m.pcm = null; }
   m.analyzed = true;
 };

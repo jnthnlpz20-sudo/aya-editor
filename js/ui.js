@@ -2,8 +2,9 @@
    notes, Send to AI, style copier, standards & inspo, install as app. */
 (() => {
 const A = window.A, $ = A.$, esc = A.esc, store = A.store;
-A.VERSION = '2.3.0';
+A.VERSION = '2.3.1';
 A.CHANGES = [
+  ['2.3.1', 'Fixes: Copy style reads captions on dark videos correctly and handles screen recordings better. ✓ Check keeps your text inside the video when it fixes things. Premiere export opens 4K phone clips and small pictures at the right size and in the right place, and links mono voice recordings.'],
   ['2.3.0', 'Video, photo and audio layers: + Video / photo puts b-roll or a picture-in-picture over your video, + Audio adds music or sound on its own track. Copy style now copies the exact caption and hook look (color, outline or box, CAPS, size, position) and matches the colors. ✓ Check finds text under the TikTok buttons, too small or too quick to read, with one-click fixes. New animations (zoom out, blur in, word by word), slow push-in zoom, and Cover saves a cover image.'],
   ['2.2.0', 'Remove retakes: when you say a line again, only your last take stays (Auto edit → Remove retakes).'],
   ['2.1.0', 'Update files (.ayapack) from Jonathan: new templates, checklist and defaults in one click. Check for app update button.'],
@@ -154,21 +155,33 @@ $('bExport').onclick = async () => {
 /* ---------- XML + SRT for Premiere / DaVinci ---------- */
 const xe = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const srtTime = t => { const ms = Math.max(0, Math.round(t * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
+A.chans = {};   // file path -> number of audio channels (0 = no sound)
+A.readChannels = async () => {
+  const L = [...A.P.layers.filter(l => l.type === 'media' && l.kind !== 'image'), ...A.P.audios].map(i => [i.file, A.xfiles[i.file]]);
+  if (A.P.audio.musicFile && A.music?.file) L.push([A.P.audio.musicFile, A.music.file]);
+  for (const [p, f] of L) { if (!f || p in A.chans) continue; try { A.chans[p] = (await new OfflineAudioContext(1, 8000, 8000).decodeAudioData(await f.arrayBuffer())).numberOfChannels; } catch (e) { A.chans[p] = 0; } }
+};
 A.buildXml = name => {
   const FPS = 30, fr = t => Math.round(t * FPS), rate = `<rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>`, max = A.maxLen();
   let pos = 0; const segs = [];
   for (const c of A.P.cuts) { if (pos >= fr(max)) break; const a = fr(c.in), len = Math.min(fr(c.out) - a, fr(max) - pos); if (len < 2) continue; segs.push({ c, inF: a, outF: a + len, st: pos, en: pos + len }); pos += len; }
+  // Premiere shows files at their own size: scale each one to the 1080x1920 frame (4K phone clips would look zoomed in 2x)
+  const fitOf = (w, h) => { if (!w || !h) return 1; const a = 1080 / w, b = 1920 / h; return A.P.settings.fit === 'blur' && h / w <= 1.6 ? Math.min(a, b) : Math.max(a, b); };
+  const motion = (k, pos) => (Math.abs(k - 1) < .004 && !pos) ? '' : `<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${+(k * 100).toFixed(1)}</value></parameter>${pos ? `<parameter><parameterid>center</parameterid><name>Center</name><value><horiz>${pos[0].toFixed(5)}</horiz><vert>${pos[1].toFixed(5)}</vert></value></parameter>` : ''}</effect></filter>`;
   const seen = new Set(), clipOf = id => A.P.clips.find(c => c.id === id), idx = id => A.P.clips.findIndex(c => c.id === id) + 1;
-  const fileEl = id => { const c = clipOf(id), fid = 'file-' + idx(id); if (seen.has(fid)) return `<file id="${fid}"/>`; seen.add(fid); return `<file id="${fid}"><name>${xe(c.file)}</name><pathurl>file://localhost/${xe(encodeURIComponent(c.file))}</pathurl>${rate}<duration>${fr(c.dur)}</duration><media><video><samplecharacteristics><width>${c.w}</width><height>${c.h}</height></samplecharacteristics></video><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio></media></file>`; };
+  const fileEl = id => { const c = clipOf(id), fid = 'file-' + idx(id); if (seen.has(fid)) return `<file id="${fid}"/>`; seen.add(fid); return `<file id="${fid}"><name>${xe(c.file)}</name><pathurl>file://localhost/${xe(encodeURIComponent(c.file))}</pathurl>${rate}<duration>${fr(c.dur)}</duration><media><video><samplecharacteristics><width>${c.w}</width><height>${c.h}</height></samplecharacteristics></video><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>${A.media[id]?.ch || 2}</channelcount></audio></media></file>`; };
   const link = i => `<link><linkclipref>v-${i}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex><clipindex>${i}</clipindex></link><link><linkclipref>a-${i}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex><clipindex>${i}</clipindex></link>`;
-  const v = segs.map((g, i) => `<clipitem id="v-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out>${fileEl(g.c.clip)}${g.c.zoom ? '<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>110</value></parameter></effect></filter>' : ''}${link(i + 1)}</clipitem>`).join('');
+  const v = segs.map((g, i) => `<clipitem id="v-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out>${fileEl(g.c.clip)}${motion(fitOf(clipOf(g.c.clip).w, clipOf(g.c.clip).h) * (g.c.zoom ? 1.1 : 1))}${link(i + 1)}</clipitem>`).join('');
   const a = segs.map((g, i) => `<clipitem id="a-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out><file id="file-${idx(g.c.clip)}"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>${link(i + 1)}</clipitem>`).join('');
-  const mus = A.P.audio.musicFile ? `<track><clipitem id="m-1"><name>${xe(A.P.audio.musicFile)}</name><enabled>TRUE</enabled>${rate}<start>0</start><end>${pos}</end><in>0</in><out>${pos}</out><file id="file-music"><name>${xe(A.P.audio.musicFile)}</name><pathurl>file://localhost/${xe(encodeURIComponent(A.P.audio.musicFile))}</pathurl>${rate}<media><audio><channelcount>2</channelcount></audio></media></file><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>` : '';
+  // Premiere refuses to link a file when the channel count is wrong (mono voice recordings)
+  const chOf = p => A.chans[p] ?? 2;
+  const mus = A.P.audio.musicFile ? `<track><clipitem id="m-1"><name>${xe(A.P.audio.musicFile)}</name><enabled>TRUE</enabled>${rate}<start>0</start><end>${pos}</end><in>0</in><out>${pos}</out><file id="file-music"><name>${xe(A.P.audio.musicFile)}</name><pathurl>file://localhost/${xe(encodeURIComponent(A.P.audio.musicFile))}</pathurl>${rate}<media><audio><channelcount>${chOf(A.P.audio.musicFile) || 2}</channelcount></audio></media></file><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>` : '';
   const pathUrl = p => 'file://localhost/' + String(p).split('/').map(encodeURIComponent).join('/'), fid = p => 'x-' + String(p).replace(/[^a-z0-9]/gi, '_'), seenX = new Set();
-  const xFile = (p, kind, dur) => { if (seenX.has(p)) return `<file id="${xe(fid(p))}"/>`; seenX.add(p); const x = Object.values(A.xel).find(e => e.path === p) || {}; return `<file id="${xe(fid(p))}"><name>${xe(p.split('/').pop())}</name><pathurl>${xe(pathUrl(p))}</pathurl>${rate}<duration>${fr(x.dur || dur || 10)}</duration><media>${kind !== 'audio' ? `<video><samplecharacteristics><width>${x.w || 1080}</width><height>${x.h || 1920}</height></samplecharacteristics></video>` : ''}${kind !== 'image' ? '<audio><channelcount>2</channelcount></audio>' : ''}</media></file>`; };
+  const xFile = (p, kind, dur) => { if (seenX.has(p)) return `<file id="${xe(fid(p))}"/>`; seenX.add(p); const x = Object.values(A.xel).find(e => e.path === p) || {}; return `<file id="${xe(fid(p))}"><name>${xe(p.split('/').pop())}</name><pathurl>${xe(pathUrl(p))}</pathurl>${rate}<duration>${fr(x.dur || dur || 10)}</duration><media>${kind !== 'audio' ? `<video><samplecharacteristics><width>${x.w || 1080}</width><height>${x.h || 1920}</height></samplecharacteristics></video>` : ''}${kind !== 'image' && chOf(p) ? `<audio><channelcount>${chOf(p)}</channelcount></audio>` : ''}</media></file>`; };
+  const mediaMotion = l => { const x = A.xel[l.id] || {}, w = x.w || 1080, h = x.h || 1920; if (l.full) return motion(Math.max(1080 / w, 1920 / h)); const k = (+l.scale || .6) * 1080 / w; return motion(k, [(l.x - .5) * 1080 / w, (l.y - .5) * 1920 / h]); };
   const ml = A.P.layers.filter(l => l.type === 'media' && l.start < max).sort((a, b) => a.start - b.start), vTracks = [];
   ml.forEach(l => { let tr = vTracks.find(T => T.end <= l.start); if (!tr) { tr = { end: 0, items: [] }; vTracks.push(tr); } tr.items.push(l); tr.end = l.end; });
-  const vx = vTracks.map((T, ti) => `<track>${T.items.map((l, i) => { const st = fr(l.start), en = Math.min(fr(l.end), pos), inF = fr(l.in || 0); return `<clipitem id="mx-${ti}-${i}"><name>${xe(l.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(l.file, l.kind, l.end - l.start + (l.in || 0))}${l.full ? '' : `<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${Math.round((l.scale || .6) * 100)}</value></parameter></effect></filter>`}</clipitem>`; }).join('')}</track>`).join('');
+  const vx = vTracks.map((T, ti) => `<track>${T.items.map((l, i) => { const st = fr(l.start), en = Math.min(fr(l.end), pos), inF = fr(l.in || 0); return `<clipitem id="mx-${ti}-${i}"><name>${xe(l.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(l.file, l.kind, l.end - l.start + (l.in || 0))}${mediaMotion(l)}</clipitem>`; }).join('')}</track>`).join('');
   const ax = A.P.audios.filter(a => a.start < max).map((a, i) => { const st = fr(a.start), en = Math.min(fr(a.end), pos), inF = fr(a.in || 0); return `<track><clipitem id="ax-${i}"><name>${xe(a.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(a.file, 'audio', a.end - a.start + (a.in || 0))}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>`; }).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq-1"><name>${xe(name)}</name><duration>${pos}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>1080</width><height>1920</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></format><track>${v}</track>${vx}</video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><track>${a}</track>${mus}${ax}</audio></media></sequence></xmeml>`;
   const lines = [];
@@ -178,10 +191,11 @@ A.buildXml = name => {
   return { xml, srt, lines: lines.length, cuts: segs.length, total: pos / 30 };
 };
 $('bXml').onclick = async () => {
+  $('xmlOut').textContent = 'Making the Premiere file…'; await A.readChannels();
   const base = baseName(), r = A.buildXml(base);
   const xb = new Blob([r.xml], { type: 'application/xml' }), sb = new Blob([r.srt], { type: 'text/plain' });
   let saved = ''; if (A.folder.dir) { try { await A.folder.writeFile(base + '.xml', xb); if (r.lines) await A.folder.writeFile(base + '.srt', sb); saved = 'Saved next to your clips: ' + base + '.xml' + (r.lines ? ' + .srt' : ''); } catch (e) {} }
-  $('xmlOut').innerHTML = `<p>${saved ? esc(saved) + '<br>' : ''}<a href="${URL.createObjectURL(xb)}" download="${esc(base)}.xml">Download .xml</a>${r.lines ? ` · <a href="${URL.createObjectURL(sb)}" download="${esc(base)}.srt">Download captions .srt</a>` : ''}</p><p>${r.cuts} cuts, ${A.fmt(r.total)}, 1080×1920 at 30 fps. Import the .xml in Premiere (File → Import) or DaVinci (File → Import → Timeline) from the same folder as the clips. Text layers, speed and color stay in Aya Editor.</p>`;
+  $('xmlOut').innerHTML = `<p>${saved ? esc(saved) + '<br>' : ''}<a href="${URL.createObjectURL(xb)}" download="${esc(base)}.xml">Download .xml</a>${r.lines ? ` · <a href="${URL.createObjectURL(sb)}" download="${esc(base)}.srt">Download captions .srt</a>` : ''}</p><p>${r.cuts} cuts, ${A.fmt(r.total)}, 1080×1920 at 30 fps. Import the .xml in Premiere (File → Import) or DaVinci (File → Import → Timeline). If Premiere says media is missing, click Locate and pick the file in this video folder; it finds the rest by itself. Text layers, speed and color stay in Aya Editor.</p>`;
 };
 
 /* ---------- timeline toolbar + keys ---------- */
@@ -264,7 +278,7 @@ function measureText(cx, b, FW, FH, text) {
   const nr = ringAt(0, Math.max(2, Math.round(bh * .12))), fr = ringAt(Math.round(pad * .75), pad), nm = nr.length ? med(nr) : rm, fm = fr.length ? med(fr) : rm;
   const dev = (a, m) => a.reduce((s, p) => s + cdist(p, m), 0) / Math.max(1, a.length), nd = dev(nr, nm), fd = dev(fr, fm);
   const nearIn = inner.filter(p => cdist(p, nm) < 45).length / inner.length;
-  const box = nr.length > 20 && nd < 24 && nearIn > .3 && (cdist(nm, fm) > 45 || fd > nd * 2 + 12 || (nd < 12 && fd < 12)) ? nm : null;
+  const box = nr.length > 20 && nd < 24 && nearIn > .3 && (cdist(nm, fm) > 45 || fd > nd * 2 + 12 || (nd < 12 && fd < 12 && lumOf(nm) > 75)) ? nm : null;   // plain dark background with no visible edge is not a box
   let C = [[...rm], inner.reduce((a, p) => lumOf(p) > lumOf(a) ? p : a, inner[0]).slice(), inner.reduce((a, p) => lumOf(p) < lumOf(a) ? p : a, inner[0]).slice()], lab = new Uint8Array(inner.length);
   for (let it = 0; it < 8; it++) { const S = C.map(() => [0, 0, 0, 0]); inner.forEach((p, i) => { let bi = 0, bd = 1e9; C.forEach((c, k) => { const dd = cdist(p, c); if (dd < bd) { bd = dd; bi = k; } }); lab[i] = bi; S[bi][0] += p[0]; S[bi][1] += p[1]; S[bi][2] += p[2]; S[bi][3]++; }); C = C.map((c, k) => S[k][3] ? [S[k][0] / S[k][3], S[k][1] / S[k][3], S[k][2] / S[k][3]] : c); }
   const cnt = [0, 1, 2].map(k => lab.reduce((s, x) => s + (x === k), 0));
@@ -273,6 +287,8 @@ function measureText(cx, b, FW, FH, text) {
   if (!txt.length) return null;
   // the text color is the bright or colorful group (an outline is the dark one)
   if (txt.length > 1 && !box && lumOf(C[txt[0]]) < 70 && lumOf(C[txt[1]]) > 110) txt = [txt[1], txt[0]];
+  // small text on a busy background: a clean white group beats a skin- or cloth-colored one
+  if (!box && txt.length > 1 && lumOf(C[txt[0]]) < 185) { const w = txt.find(k => lumOf(C[k]) > 195 && satOf(C[k]) < .2 && cnt[k] > inner.length * .08); if (w !== undefined && w !== txt[0]) txt = [w, ...txt.filter(k => k !== w)]; }
   const fill = C[txt[0]];
   let stroke = null, sw = 0, hi = null;
   if (!box && lumOf(fill) > 100) {
@@ -287,7 +303,7 @@ function measureText(cx, b, FW, FH, text) {
     }
   }
   if (!stroke && txt.length > 1) { const o = C[txt[1]]; if (cdist(o, fill) > 120 && cnt[txt[1]] > inner.length * .12 && (satOf(o) > .35 || satOf(fill) > .35) && lumOf(o) > 90) hi = o; }
-  const letters = (text || '').replace(/[^A-Za-zÑñ]/g, ''), up = letters.length > 3 && letters.replace(/[^A-ZÑ]/g, '').length / letters.length > .8;
+  const letters = (text || '').replace(/[^A-Za-zÑñ]/g, ''), up = letters.length > 3 && letters.replace(/[^A-ZÑ]/g, '').length / letters.length > .7;
   const dens = txt.reduce((s, k) => s + cnt[k], 0) / inner.length;
   // real letter height from the text-colored pixels (OCR boxes can be loose)
   let r0 = -1, r1h = -1; for (let y = 0; y < bh; y++) { let c = 0; for (let x = 0; x < bw; x++) if (cdist(inner[y * bw + x], fill) < 75) c++; if (c > Math.max(2, bw * .01)) { if (r0 < 0) r0 = y; r1h = y; } }
@@ -297,8 +313,10 @@ function measureText(cx, b, FW, FH, text) {
 /* keep the look that repeats across frames (real captions), drop one-off text (usernames, signs, UI) */
 function bestGroup(M, minFrames) {
   const q = c => c ? c.map(x => Math.round(x / 48)).join('.') : '-';
-  const ok = M.filter(m => m.conf >= 60 && !/tiktok|capcut|@|\.com/i.test(m.text) && m.text.replace(/[^A-Za-zÑñ]/g, '').length >= 3);
-  const G = {}; ok.forEach(m => { const k = Math.round(m.y / .06) + '|' + q(m.fill) + '|' + (m.box ? 'b' : m.stroke ? 's' : 'n'); (G[k] = G[k] || []).push(m); });
+  // most of the line must be real words; hair, clothes and patterns read as scraps like "B a yf"
+  const wordy = t => { const all = t.replace(/\s/g, '').length, w = (t.match(/[A-Za-zÑñ'’]{3,}/g) || []).join('').length; return all > 0 && w / all >= .55; };
+  const ok = M.filter(m => m.conf >= 55 && wordy(m.text) && !/tiktok|capcut|@|\.com|\badd 1st\b|reposted|see translation/i.test(m.text) && m.text.replace(/[^A-Za-zÑñ]/g, '').length >= 3);
+  const G = {}; ok.forEach(m => { const k = Math.round(m.y / .06) + '|' + q(m.fill) ; (G[k] = G[k] || []).push(m); });
   const score = g => new Set(g.map(m => m.t)).size * 10 + g.length;
   const best = Object.values(G).sort((a, b) => score(b) - score(a))[0];
   return best && new Set(best.map(m => m.t)).size >= minFrames ? best : [];
@@ -310,7 +328,9 @@ function mergeLook(M, avgW) {
   const has = k => M.filter(m => m[k]).length > M.length / 2;
   const pick = k => { const ok = M.filter(m => m[k]); if (!ok.length) return null; const top = vote(ok.map(m => q(m[k]))); const g = ok.filter(m => q(m[k]) === top); return hex([0, 1, 2].map(i => mid(g.map(m => m[k][i])))); };
   const box = has('box') ? pick('box') : null, stroke = !box && has('stroke') ? pick('stroke') : null, hi = M.filter(m => m.hi).length >= Math.max(1, M.length / 3) ? pick('hi') : null;
-  const fill = pick('fill') || '#ffffff', up = has('up'), heavy = has('heavy'), y = mid(M.map(m => m.y));
+  // white text caught while fading in looks gray: gray captions are almost always white
+  const whiten = c => { if (!c) return c; const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return lumOf(v) > 150 && satOf(v) < .12 ? '#ffffff' : c; };
+  const fill = whiten(pick('fill')) || '#ffffff', up = has('up'), heavy = has('heavy'), y = mid(M.map(m => m.y));
   const size = A.clamp(Math.round(mid(M.map(m => m.h)) / (up ? .74 : .92)), 40, 150);
   const mode = avgW && avgW <= 1.3 ? 'word' : hi ? 'highlight' : 'line';
   const look = { f: (heavy ? '900 {s}px "AE Mont"' : '800 {s}px "AE TikTok"'), fill, stroke, sw: stroke ? +mid(M.filter(m => m.stroke).map(m => m.sw)).toFixed(2) : 0, box, hi, mode, up, shadow: !box && !stroke };
@@ -322,9 +342,11 @@ A.copyStyle = async (file, label, onP = () => {}) => {
   const url = URL.createObjectURL(file), v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = url; $('hidden').appendChild(v);
   try {
     await A.once(v, 'loadedmetadata'); if (!isFinite(v.duration)) { v.currentTime = 1e9; await A.once(v, 'seeked'); } const dur = v.duration; if (!(dur > 0 && isFinite(dur))) throw new Error('no video');
+    // a phone screen recording is taller than 9:16: the video is the top part, with TikTok's own text and buttons over it
+    const recd = v.videoHeight / v.videoWidth > 1.95, VH = recd ? .906 : 1;
     const N = Math.min(360, Math.max(40, Math.round(dur * 5))), st = dur / N, sc = document.createElement('canvas'); sc.width = 36; sc.height = 64; const sx = sc.getContext('2d', { willReadFrequently: true });
     let prev = null, diffs = [], R = 0, G = 0, B = 0, Sat = 0, Lu = 0, Lu2 = 0, k = 0;
-    for (let i = 0; i < N; i++) { v.currentTime = Math.min(dur - .05, i * st + st / 2); await A.once(v, 'seeked'); sx.drawImage(v, 0, 0, 36, 64); const d = sx.getImageData(0, 0, 36, 64).data, g = new Float32Array(d.length / 4); for (let j = 0, q = 0; j < d.length; j += 4, q++) { const r = d[j], gg = d[j + 1], b = d[j + 2]; g[q] = .299 * r + .587 * gg + .114 * b; R += r; G += gg; B += b; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); Sat += mx ? (mx - mn) / mx : 0; Lu += g[q]; Lu2 += g[q] * g[q]; k++; } if (prev) { let s = 0; for (let q = 0; q < g.length; q++) s += Math.abs(g[q] - prev[q]); diffs.push(s / g.length); } prev = g; onP(i / N * .55); }
+    for (let i = 0; i < N; i++) { v.currentTime = Math.min(dur - .05, i * st + st / 2); await A.once(v, 'seeked'); sx.drawImage(v, 0, 0, v.videoWidth, v.videoHeight * VH, 0, 0, 36, 64); const d = sx.getImageData(0, 0, 36, 64).data, g = new Float32Array(d.length / 4); for (let j = 0, q = 0; j < d.length; j += 4, q++) { const r = d[j], gg = d[j + 1], b = d[j + 2]; g[q] = .299 * r + .587 * gg + .114 * b; R += r; G += gg; B += b; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); Sat += mx ? (mx - mn) / mx : 0; Lu += g[q]; Lu2 += g[q] * g[q]; k++; } if (prev) { let s = 0; for (let q = 0; q < g.length; q++) s += Math.abs(g[q] - prev[q]); diffs.push(s / g.length); } prev = g; onP(i / N * .55); }
     const sd = [...diffs].sort((a, b) => a - b), med = sd[Math.floor(sd.length / 2)] || 0, thr = Math.max(14, med * 3); let cuts = 0, last = -9;
     diffs.forEach((x, i) => { const t = (i + 1) * st; if (x > thr && x >= (diffs[i - 1] || 0) && x >= (diffs[i + 1] || 0) && t - last > .3) { cuts++; last = t; } });
     const shot = dur / (cuts + 1); R /= k; B /= k; Sat /= k; Lu /= k; const Con = Math.sqrt(Math.max(1, Lu2 / k - Lu * Lu));
@@ -348,6 +370,7 @@ A.copyStyle = async (file, label, onP = () => {}) => {
           const yc = (l.bbox.y0 + l.bbox.y1) / 2 / fc.height, m = measureText(fx, l.bbox, fc.width, fc.height, l.text);
           const clean = l.text.trim().split(/\s+/).filter(w => /^[A-Za-zÑñ'’-]{2,}[?!.,]?$|^\d+$/.test(w)).join(' ');
           if (!m || m.h > 280) return; m.y = yc; m.t = times[i]; m.text = l.text.trim(); m.conf = l.confidence;
+          if (recd) { if (yc < .13 || yc > .765 || (l.bbox.x0 + l.bbox.x1) / 2 > fc.width * .84) return; m.y = yc / VH; m.h /= VH; }
           if (isHook && yc < .45) { m.clean = clean; hookM.push(m); }
           else if (yc >= .4 && yc < .9) { m.clean = clean; capM.push(m); }
         });
@@ -363,13 +386,14 @@ A.copyStyle = async (file, label, onP = () => {}) => {
     const wl = Object.values(perT).filter(Boolean), avgW = wl.length ? wl.reduce((a, b) => a + b, 0) / wl.length : 0;
     if (capG.length) capFrame = frames[capG[0].t];
     const cap = mergeLook(capG, avgW), hk = mergeLook(hookG, 4);
-    hook = hookG.length ? hookG.sort((a, b) => b.conf - a.conf)[0].clean || '' : '';
+    hook = hookG.length ? hookG.sort((a, b) => b.conf - a.conf)[0].clean || '' : ''; if (hook.split(' ').filter(w => w.replace(/[^A-Za-zÑñ]/g, '').length >= 3).length < 2) hook = '';   // misread scraps are not a hook
     if (cap) { set.capCustom = cap.look; set.capStyle = 'copied'; set.capSize = cap.size; set.capY = cap.y; set.capWords = avgW <= 1.3 ? 1 : avgW <= 2.4 ? 2 : avgW <= 3.8 ? 3 : avgW <= 6.5 ? 5 : 8; }
     if (hk) { set.hookCustom = hk.look; set.hookStyle = 'copiedHook'; set.hookSize = hk.size; set.hookY = hk.y; set.hookSec = 3; }
     const name = 'Copied: ' + (label ? label + ' · ' : '') + file.name.replace(/\.[^.]+$/, '').slice(0, 22);
     const p = store.get('presets', {}); p[name] = set; store.set('presets', p); presetList();
     const notes = [`${A.fmt(dur)} long → max length ${set.maxLen === 9999 ? 'no limit' : set.maxLen + 's'}`, `${cuts} cuts, about ${shot.toFixed(1)}s per shot → ${shot < 1.6 ? 'fast jumpy cuts + zoom + 1.1x' : shot < 3.5 ? 'normal cuts + zoom' : 'relaxed cuts, no zoom'}`, cap ? `Captions: ${cap.say}, ${set.capWords === 1 ? 'one word at a time' : set.capWords + ' words at a time'}, ${Math.round(cap.y * 100)}% down the screen` : 'No captions spotted', hk ? `Hook text: ${hk.say}, ${Math.round(hk.y * 100)}% down${hook ? ` (theirs said "${hook.slice(0, 60)}")` : ''}` : 'No hook text spotted at the start', `Color: matched to theirs (${Lu > 140 ? 'bright' : Lu < 95 ? 'dark/moody' : 'medium'}, ${R - B > 10 ? 'warm' : R - B < -6 ? 'cool' : 'neutral'}, ${Sat > .38 ? 'colorful' : Sat < .22 ? 'muted' : 'normal'} colors)${music ? ' · music under the voice' : ''}`];
-    return { name, set, notes, hook, capFrame, short: notes.slice(1, 3).join('; ') };
+    if (recd) notes.unshift('This looks like a screen recording, so the TikTok buttons can confuse the copy. For a closer match, use Share → Save video in TikTok and copy that file.');
+    return { name, set, notes, hook, capFrame, short: notes.slice(recd ? 2 : 1, recd ? 4 : 3).join('; ') };
   } finally { v.remove(); URL.revokeObjectURL(url); }
 };
 /* side by side: their frame and yours with the copied look */
@@ -484,14 +508,21 @@ A.checkEdit = () => {
   const s = A.P.settings, z = (A.SAFE[s.platform] || A.SAFE.tiktok).z, safe = { x0: z[3], x1: W - z[1], y0: z[0], y1: H - z[2] }, out = [];
   const tot = A.total(), txt = A.P.layers.filter(l => l.type !== 'media' && l.start < tot);
   txt.forEach(l => {
-    const r = rectOf(l), len = l.end - l.start, chars = String(l.type === 'card' ? (l.title || '') + (l.sub || '') : l.text || '').length;
+    const r = rectOf(l), len = Math.min(l.end, tot) - l.start, chars = String(l.type === 'card' ? (l.title || '') + (l.sub || '') : l.text || '').length;
     if (r.y0 < safe.y0 || r.y1 > safe.y1 || r.x0 < safe.x0 - 20 || r.x1 > safe.x1 + 20) out.push({ who: 'Art Director', msg: `${name(l)} goes under the ${A.SAFE[s.platform]?.n || 'TikTok'} buttons or edge.`, fix: () => { const r = rectOf(l), h = (r.y1 - r.y0) / H, w = (r.x1 - r.x0) / W; l.y = A.clamp(l.y, safe.y0 / H + h / 2, safe.y1 / H - h / 2); l.x = A.clamp(l.x, safe.x0 / W + w / 2, safe.x1 / W - w / 2); } });
     if (l.type === 'text' && (l.size || 80) < 48) out.push({ who: 'Art Director', msg: `${name(l)} is too small to read on a phone (${l.size}px, use 48+).`, fix: () => l.size = 56 });
     const need = Math.max(l.role === 'hook' ? 1.5 : .5, chars / 17);
-    if (len < need - .05) out.push({ who: 'Motion Artist', msg: `${name(l)} is on screen ${len.toFixed(1)}s; it needs about ${need.toFixed(1)}s to read.`, fix: () => l.end = +(l.start + need).toFixed(2) });
+    if (len < need - .05) out.push({ who: 'Motion Artist', msg: `${name(l)} is on screen ${len.toFixed(1)}s; it needs about ${need.toFixed(1)}s to read.`, fix: () => { l.end = +(l.start + need).toFixed(2); if (l.end > tot) { l.end = +tot.toFixed(2); l.start = +Math.max(0, tot - need).toFixed(2); } } });
     if (s.autoCap !== false && A.P.captions.length && hit(r, capRect())) out.push({ who: 'Art Director', msg: `${name(l)} sits on top of the captions.`, fix: () => { const h = (r.y1 - r.y0) / H, c = capRect(); l.y = A.clamp(c.y0 / H - h / 2 - .02, safe.y0 / H + h / 2, 1); } });
   });
-  for (let i = 0; i < txt.length; i++) for (let j = i + 1; j < txt.length; j++) { const a = txt[i], b = txt[j]; if (a.start < b.end && b.start < a.end && hit(rectOf(a), rectOf(b))) out.push({ who: 'Art Director', msg: `${name(a)} and ${name(b)} cover each other.`, fix: () => { b.start = Math.max(b.start, a.end); if (b.end <= b.start) b.end = b.start + 1.5; } }); }
+  for (let i = 0; i < txt.length; i++) for (let j = i + 1; j < txt.length; j++) { const a = txt[i], b = txt[j]; if (a.start < b.end && b.start < a.end && hit(rectOf(a), rectOf(b))) out.push({ who: 'Art Director', msg: `${name(a)} and ${name(b)} cover each other.`, fix: () => {
+    const n = Math.max(b.role === 'hook' ? 1.5 : .8, String(b.type === 'card' ? (b.title || '') + (b.sub || '') : b.text || '').length / 17);
+    if (a.end + n <= tot) { b.start = Math.max(b.start, a.end); b.end = +Math.min(tot, Math.max(b.end, b.start + n)).toFixed(2); return; }
+    // no time left after the first one: put them one above the other instead
+    const ra = rectOf(a), rb = rectOf(b), h = rb.y1 - rb.y0, up = ra.y0 - h - 24, down = ra.y1 + 24, c = capRect(), free = y => y >= safe.y0 && y + h <= safe.y1 && !(s.autoCap !== false && A.P.captions.length && y < c.y1 && c.y0 < y + h);
+    const y = free(up) ? up : free(down) ? down : null; if (y !== null) b.y = +((y + h / 2) / H).toFixed(4); else { b.end = +tot.toFixed(2); b.start = +Math.max(0, tot - n).toFixed(2); a.end = Math.max(a.start + .5, Math.min(a.end, b.start)); }
+  } }); }
+  A.P.layers.filter(l => l.type !== 'media' && tot > 0 && l.start >= tot).forEach(l => out.push({ who: 'Motion Artist', msg: `${name(l)} starts after the video ends, so nobody will see it.`, fix: () => { const n = Math.min(tot, Math.max(1.5, l.end - l.start)); l.end = +tot.toFixed(2); l.start = +(tot - n).toFixed(2); } }));
   const starts = txt.map(l => l.start).sort((x, y) => x - y); for (let i = 1; i < starts.length; i++) if (Math.abs(starts[i] - starts[i - 1]) < .03) { out.push({ who: 'Motion Artist', msg: 'Two graphics pop in at the exact same moment. A small delay reads better.', fix: () => { const same = txt.filter(l => Math.abs(l.start - starts[i]) < .03); same.forEach((l, k) => { l.start += k * .15; }); } }); break; }
   if (s.autoCap !== false && A.P.captions.length) { const c = capRect(); if (c.y1 > safe.y1 || c.y0 < safe.y0) out.push({ who: 'Art Director', msg: 'Captions are too low; the TikTok caption and buttons cover them.', fix: () => s.capY = +((safe.y1 - (c.y1 - c.y0) / 2 - 10) / H).toFixed(3) }); if ((+s.capSize || 68) < 48) out.push({ who: 'Art Director', msg: 'Captions are too small to read on a phone.', fix: () => s.capSize = 58 }); }
   if (!txt.some(l => l.start < .6) && !(s.hookText || '').trim()) out.push({ who: 'Art Director', msg: 'No hook text in the first second. Most people decide in the first 3 seconds.', fix: null });
@@ -506,7 +537,7 @@ A.showCheck = () => {
 };
 $('insp').addEventListener('click', e => {
   const f = e.target.dataset.fix; if (f === undefined) return; A.snap('fix', true);
-  if (f === 'all') { for (let k = 0; k < 3; k++) { const L = A.checkEdit().filter(x => x.fix); if (!L.length) break; L.forEach(x => x.fix()); } } else last[+f] && last[+f].fix && last[+f].fix();
+  if (f === 'all') { for (let k = 0; k < 8; k++) { const L = A.checkEdit().filter(x => x.fix); if (!L.length) break; L.forEach(x => x.fix()); } } else last[+f] && last[+f].fix && last[+f].fix();
   A.changed('fix'); A.syncSettingsUI(); A.setGains && A.setGains(); A.renderTimeline(); A.redraw(); setTimeout(A.showCheck, 60);
 });
 $('bCheck').onclick = () => { A.sels = []; A.renderTimeline(); A.showCheck(); };
