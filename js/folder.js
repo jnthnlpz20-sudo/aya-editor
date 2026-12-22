@@ -41,7 +41,7 @@ F.open = async dir => {
   Object.values(A.media).forEach(m => m.el && m.el.remove()); for (const k in A.media) delete A.media[k];
   if (pj) {
     A.P = A.normalize(JSON.parse(pj.text)); F.lastText = pj.text; F.lastMod = pj.mod;
-    await attachAll();
+    await attachAll(); await A.loadExtrasFromFolder();
     // new videos dropped into the folder since last time
     const known = new Set(A.P.clips.map(c => c.file)), fresh = (await listVideos()).filter(h => !known.has(h.name));
     if (fresh.length) await A.addFiles(await Promise.all(fresh.map(h => h.getFile())));
@@ -74,7 +74,7 @@ F.watch = () => {
     let p; try { p = A.normalize(JSON.parse(pj.text)); } catch (e) { A.emit('toast', 'project.json was changed but has an error. Ask Claude to fix it.'); return; }
     const byClaude = p.updatedBy === 'claude';
     A.snap('outside change', true); A.P = p; F.lastText = pj.text;
-    await attachAll(); A.emit('project'); A.changed('outside', true);
+    await attachAll(); await A.loadExtrasFromFolder(); A.emit('project'); A.changed('outside', true);
     const last = p.log[p.log.length - 1];
     A.emit('toast', (byClaude ? 'Claude updated your edit' : 'Project updated') + (last ? ': ' + last.what : '') + '. Press ⌘Z to undo.');
     A.emit('claude', p);

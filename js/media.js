@@ -72,7 +72,7 @@ A.autoEdit = async ({ captions = true, onMsg = () => {} } = {}) => {
   // hook + cta text layers (keep other layers)
   A.P.layers = A.P.layers.filter(l => l.role !== 'hook' && l.role !== 'cta');
   const tot = A.total();
-  if (s.hookText && s.hookText.trim()) A.P.layers.push({ id: A.uid(), type: 'text', role: 'hook', text: s.hookText.trim(), start: 0, end: Math.min(+s.hookSec || 3, tot || 3), x: .5, y: .22, size: 84, style: s.hookStyle || 'box', anim: 'pop', behind: false, autoColor: false });
+  if (s.hookText && s.hookText.trim()) A.P.layers.push({ id: A.uid(), type: 'text', role: 'hook', text: s.hookText.trim(), start: 0, end: Math.min(+s.hookSec || 3, tot || 3), x: .5, y: +s.hookY || .22, size: +s.hookSize || 84, style: s.hookStyle || 'box', anim: 'pop', behind: false, autoColor: false });
   if (s.ctaText && s.ctaText.trim() && tot > 6) A.P.layers.push({ id: A.uid(), type: 'text', role: 'cta', text: s.ctaText.trim(), start: Math.max(0, tot - 2.5), end: tot, x: .5, y: .5, size: 76, style: 'box', anim: 'slide', behind: false, autoColor: false });
   if (s.autoSfx) {
     A.P.sfx = A.P.sfx.filter(x => !x.auto);

@@ -71,6 +71,8 @@ header nav{display:flex;gap:6px}
 .left summary::after{content:"＋";color:var(--mut)}.left details[open] summary::after{content:"－"}
 #drop{border:2px dashed var(--line);border-radius:12px;padding:16px 12px;text-align:center;background:var(--bg);cursor:pointer;margin-top:8px}
 #drop.over{border-color:var(--acc)}
+.chkList{padding-left:18px;margin:6px 0}.chkList li{margin:6px 0;font-size:13px}.chkList button{min-height:28px;padding:0 10px;margin-left:6px;font-size:12px}
+.cmp{display:flex;gap:8px;margin:8px 0}.cmp figure{margin:0;flex:1;text-align:center}.cmp img{width:100%;border-radius:8px;display:block}.cmp figcaption{font-size:12px;font-weight:800;margin-top:4px}
 #clips{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 #clips li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px}
 #clips video{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#000}
@@ -107,10 +109,11 @@ header nav{display:flex;gap:6px}
    <div class="row2"><div><label for="s_sens">Sensitivity</label><input id="s_sens" data-s="sens" type="range" min="0" max="100"></div><div><label for="s_gap">Cut pauses over</label><select id="s_gap" data-s="gap"><option value="0.25">0.25s fast</option><option value="0.4">0.4s normal</option><option value="0.7">0.7s relaxed</option></select></div></div>
    <label class="chk"><input id="s_retakes" data-s="retakes" type="checkbox"> Remove retakes (keep my last take)</label>
    <label class="chk"><input id="s_zoom" data-s="zoom" type="checkbox"> Punch-in zoom every other cut</label>
+   <label class="chk"><input id="s_zoomSmooth" data-s="zoomSmooth" type="checkbox"> Slow push-in instead of a jump zoom</label>
    <label class="chk"><input id="s_autoCap" data-s="autoCap" type="checkbox"> Captions</label>
-   <div class="row2"><div><label for="s_capLang">Language</label><select id="s_capLang" data-s="capLang"><option value="tagalog">Tagalog / Taglish</option><option value="english">English</option></select></div><div><label for="s_capWords">Words per caption</label><select id="s_capWords" data-s="capWords"><option value="3">3 fast</option><option value="5">5</option><option value="8">8 full</option></select></div></div>
+   <div class="row2"><div><label for="s_capLang">Language</label><select id="s_capLang" data-s="capLang"><option value="tagalog">Tagalog / Taglish</option><option value="english">English</option></select></div><div><label for="s_capWords">Words per caption</label><select id="s_capWords" data-s="capWords"><option value="1">1 word at a time</option><option value="2">2</option><option value="3">3 fast</option><option value="5">5</option><option value="8">8 full</option></select></div></div>
    <label class="chk"><input id="s_autoSfx" data-s="autoSfx" type="checkbox"> Sound effects on text</label>
-   <div class="row2"><div><label for="s_fit">Not vertical?</label><select id="s_fit" data-s="fit"><option value="fill">Crop to fill</option><option value="blur">Fit + blur</option></select></div><div><label for="s_color">Color</label><select id="s_color" data-s="color"><option value="none">Original</option><option value="bright">Bright &amp; clean</option><option value="warm">Warm</option><option value="cool">Cool</option></select></div>
+   <div class="row2"><div><label for="s_fit">Not vertical?</label><select id="s_fit" data-s="fit"><option value="fill">Crop to fill</option><option value="blur">Fit + blur</option></select></div><div><label for="s_color">Color</label><select id="s_color" data-s="color"><option value="none">Original</option><option value="bright">Bright &amp; clean</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="match">Match inspo</option></select></div>
    <div><label for="s_speed">Speed</label><select id="s_speed" data-s="speed"><option value="1">1x</option><option value="1.1">1.1x</option><option value="1.2">1.2x</option></select></div><div><label for="s_maxLen">Max length</label><select id="s_maxLen" data-s="maxLen"><option value="15">15s</option><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option><option value="180">3 min</option><option value="9999">No limit</option></select></div></div>
    <button id="bAuto" class="go">Make my edit</button>
    <div class="bar"><i id="capProg"></i></div><p id="autoMsg" class="hint">Drop clips, pick a style, then press Make my edit. The first time it downloads the caption engine (about 760 MB) once.</p>
@@ -148,6 +151,7 @@ header nav{display:flex;gap:6px}
    <select id="s_platform" data-s="platform" aria-label="Safe zone platform" style="width:auto;min-height:32px"></select>
    <label class="chk" style="margin:0"><input id="safeT" type="checkbox"> Safe zone</label>
    <label class="chk" style="margin:0"><input id="hear" type="checkbox" checked> Sound</label>
+   <button id="bCheck" disabled title="Art Director + Motion Artist checks: safe zone, text size, reading time, overlaps" style="min-height:32px">✓ Check</button><button id="bCover" disabled title="Save this frame as a cover image (PNG)" style="min-height:32px">Cover</button>
   </div>
   <p id="msg"></p><div id="out"></div><div id="xmlOut" class="hint" style="text-align:center"></div>
  </section>
@@ -179,6 +183,8 @@ header nav{display:flex;gap:6px}
  .tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
  .tbar button,.tbar select{min-height:34px;font-size:13px;width:auto}
  .tbar .sp{flex:1}
+ .tbar .tbtn{display:inline-flex;align-items:center;min-height:34px;font-size:13px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:800}
+ .tbar .tbtn:focus-within{outline:2px solid var(--acc)}
  #tl{overflow:auto;flex:1;min-height:0;position:relative;background:var(--bg);border-radius:10px;border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:none}
  .tin{position:relative;padding-left:80px;min-width:100%}
  .row{position:relative;height:34px;border-bottom:1px solid var(--line)}
@@ -189,7 +195,7 @@ header nav{display:flex;gap:6px}
  .ruler{height:24px}.ruler i{position:absolute;top:4px;font:800 10px "AE TikTok";color:var(--mut);font-style:normal;transform:translateX(-50%)}
  .blk{position:absolute;top:4px;bottom:4px;border-radius:6px;background:var(--c,#3b82f6);color:#fff;font:800 11px "AE TikTok";overflow:hidden;cursor:grab;display:flex;align-items:center;padding:0 7px;white-space:nowrap;box-sizing:border-box}
  .blk span{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
- .blk.cap{background:#e8892b}.blk.lay{background:#7a5cff}.blk.lay.card{background:#2f9e8f}
+ .blk.cap{background:#e8892b}.blk.lay{background:#7a5cff}.blk.lay.card{background:#2f9e8f}.blk.lay.media{background:#c2410c}.blk.aud{background:#0f766e}.blk.mus{background:#475569;cursor:default}.blk.miss{background:repeating-linear-gradient(45deg,#8a8a8a,#8a8a8a 6px,#6b6b6b 6px,#6b6b6b 12px)}
  .blk.sel{outline:3px solid var(--ink);outline-offset:-1px;z-index:2}
  .blk .hl,.blk .hr{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize}.blk .hl{left:0}.blk .hr{right:0}
  .blk .hl:hover,.blk .hr:hover{background:rgba(255,255,255,.35)}
@@ -202,7 +208,7 @@ header nav{display:flex;gap:6px}
   <div class="tbar">
    <button id="bUndo" title="Undo (⌘Z)">↶ Undo</button><button id="bRedo" title="Redo (⇧⌘Z)">↷ Redo</button>
    <button id="bSplit" title="Split cut at playhead (S)">✂ Split</button><button id="bDel" title="Delete (⌫)">Delete</button>
-   <button id="bAddText">+ Text</button><button id="bAddCard">+ Card</button>
+   <button id="bAddText">+ Text</button><button id="bAddCard">+ Card</button><label class="tbtn" title="Add b-roll, a photo or a second video on its own layer">+ Video / photo<input id="mediaIn" type="file" accept="video/*,image/*" multiple hidden></label><label class="tbtn" title="Add music, a voice-over or any sound on its own audio track">+ Audio<input id="audioIn" type="file" accept="audio/*" multiple hidden></label>
    <select id="sfxAdd" aria-label="Add sound effect"><option value="">+ Sound effect</option></select>
    <span class="sp"></span>
    <label for="tlZoom" class="hint" style="margin:0">Zoom</label><input id="tlZoom" type="range" min="8" max="300" style="width:120px"><button id="tlFit">Fit</button>
@@ -264,6 +270,7 @@ textarea{min-height:80px}
 <script src="lib/tess/tesseract.min.js" defer></script>
 <script src="js/core.js"></script>
 <script src="js/render.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/media.js"></script>
 <script src="js/folder.js"></script>
 <script src="js/timeline.js"></script>

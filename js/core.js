@@ -34,7 +34,7 @@ A.DEFAULTS = {
   preset: 'Talking / kwento',
   autoCap: true, capLang: 'tagalog', capWords: 5, capStyle: 'classic', capSize: 68, capY: 0.615,
   cut: true, retakes: true, sens: 50, gap: 0.4, zoom: true, fit: 'fill', color: 'bright', speed: 1, maxLen: 60,
-  platform: 'tiktok', brand: '#ffd60a', hookText: '', hookStyle: 'box', hookSec: 3, ctaText: '', autoSfx: true
+  platform: 'tiktok', brand: '#ffd60a', zoomSmooth: false, hookText: '', hookStyle: 'box', hookSec: 3, ctaText: '', autoSfx: true
 };
 A.newProject = name => ({
   app: 'aya-editor', version: 2, name: name || 'Untitled video',
@@ -45,6 +45,7 @@ A.newProject = name => ({
   captions: [],   // {id, clip, a, z, t}         source seconds of that clip
   layers: [],     // {id, type:'text'|'card', role, text|title+sub, start, end (output seconds), x, y, size, style, anim, behind, autoColor, theme}
   sfx: [],        // {id, name, at (output seconds), vol}
+  audios: [],     // extra audio tracks {id, file:'extras/x.mp3', start, end (output s), in (file s), vol, fadeIn, fadeOut}
   audio: { voice: 1, music: 0.12, musicFile: null },
   notes: [],      // {id, at, text, status:'open'|'sent'|'done'|'question', reply}
   log: []         // {when, by, what}
@@ -102,17 +103,19 @@ A.normalize = p => {
   const d = A.newProject();
   p = Object.assign(d, p || {});
   p.settings = Object.assign({ ...A.DEFAULTS }, p.settings || {});
-  ['clips', 'cuts', 'captions', 'layers', 'sfx', 'notes', 'log'].forEach(k => { if (!Array.isArray(p[k])) p[k] = []; });
+  ['clips', 'cuts', 'captions', 'layers', 'sfx', 'audios', 'notes', 'log'].forEach(k => { if (!Array.isArray(p[k])) p[k] = []; });
   p.audio = Object.assign({ voice: 1, music: 0.12, musicFile: null }, p.audio || {});
   p.cuts.forEach(c => { c.id = c.id || A.uid(); c.in = +c.in || 0; c.out = Math.max(c.in + 0.05, +c.out || 0); c.zoom = !!c.zoom; });
   p.captions.forEach(c => { c.id = c.id || A.uid(); c.a = +c.a || 0; c.z = Math.max(c.a + 0.05, +c.z || 0); c.t = String(c.t ?? ''); });
   p.layers.forEach(l => {
-    l.id = l.id || A.uid(); l.type = l.type === 'card' ? 'card' : 'text';
+    l.id = l.id || A.uid(); l.type = ['card', 'media'].includes(l.type) ? l.type : 'text';
     l.start = Math.max(0, +l.start || 0); l.end = Math.max(l.start + 0.1, +l.end || l.start + 2);
     l.x = A.clamp(+(l.x ?? 0.5), 0, 1); l.y = A.clamp(+(l.y ?? 0.5), 0, 1);
     l.size = A.clamp(+(l.size || (l.type === 'card' ? 60 : 80)), 20, 200);
-    l.anim = l.anim || 'pop'; l.style = l.style || 'box';
+    if (l.type === 'media') { l.file = String(l.file || ''); l.kind = l.kind === 'image' ? 'image' : 'video'; l.in = Math.max(0, +l.in || 0); l.full = l.full !== false; l.scale = A.clamp(+(l.scale || .6), .05, 2); l.opacity = A.clamp(+(l.opacity ?? 1), 0, 1); l.vol = A.clamp(+(l.vol ?? 0), 0, 1.5); l.anim = l.anim || 'none'; delete l.style; }
+    else { l.anim = l.anim || 'pop'; l.style = l.style || 'box'; }
   });
+  p.audios.forEach(a => { a.id = a.id || A.uid(); a.file = String(a.file || ''); a.start = Math.max(0, +a.start || 0); a.end = Math.max(a.start + 0.1, +a.end || a.start + 5); a.in = Math.max(0, +a.in || 0); a.vol = A.clamp(+(a.vol ?? 0.8), 0, 1.5); a.fadeIn = Math.max(0, +a.fadeIn || 0); a.fadeOut = Math.max(0, +a.fadeOut || 0); });
   p.sfx.forEach(s => { s.id = s.id || A.uid(); s.at = Math.max(0, +s.at || 0); s.vol = A.clamp(+(s.vol ?? 0.8), 0, 1.5); });
   p.notes.forEach(n => { n.id = n.id || A.uid(); n.at = Math.max(0, +n.at || 0); n.status = n.status || 'open'; });
   return p;

@@ -18,10 +18,14 @@ A.STY = {
   color:   { n: 'Color block', f: '900 {s}px "AE Mont"', up: 1, fill: '#111', box: '#ffd60a', mode: 'line', scale: .9 },
   soft:    { n: 'Soft minimal', f: '800 {s}px "AE Nunito"', low: 1, fill: '#fff', shadow: 1, mode: 'line' },
   serif:   { n: 'Aesthetic serif', f: 'italic 700 {s}px "AE Playfair"', fill: '#fff', shadow: 1, mode: 'line', scale: 1.05 },
-  big:     { n: 'Big clean (no outline)', f: '900 {s}px "AE Mont"', up: 1, fill: '#fff', shadow: 1, mode: 'line' }
+  big:     { n: 'Big clean (no outline)', f: '900 {s}px "AE Mont"', up: 1, fill: '#fff', shadow: 1, mode: 'line' },
+  copied:  { n: 'Copied from inspo (captions)', f: '800 {s}px "AE TikTok"', fill: '#fff', stroke: '#000', sw: .16, mode: 'line' },
+  copiedHook: { n: 'Copied from inspo (hook)', f: '900 {s}px "AE Mont"', fill: '#111', box: '#fff', mode: 'line' }
 };
-A.applyBrand = () => { const b = A.P.settings.brand || '#ffd60a'; A.STY.color.box = b; A.STY.bold.hi = b; const lum = (parseInt(b.slice(1, 3), 16) * .299 + parseInt(b.slice(3, 5), 16) * .587 + parseInt(b.slice(5, 7), 16) * .114) / 255; A.STY.color.fill = lum > .6 ? '#111' : '#fff'; CARD.brand = [b, lum > .6 ? '#111' : '#fff', lum > .6 ? '#2a2a2a' : 'rgba(255,255,255,.85)']; };
-A.ANIMS = { pop: 'Pop in', slide: 'Slide up', fade: 'Fade', type: 'Typewriter', none: 'No animation' };
+const STY_DEF = { copied: { ...A.STY.copied }, copiedHook: { ...A.STY.copiedHook } };
+const setCopied = (k, c) => { const o = A.STY[k]; Object.keys(o).forEach(x => delete o[x]); Object.assign(o, STY_DEF[k], c ? { f: c.f || STY_DEF[k].f, fill: c.fill || '#fff', stroke: c.stroke || null, sw: c.sw || .16, box: c.box || null, hi: c.hi || null, mode: c.mode || 'line', up: c.up ? 1 : 0, shadow: c.shadow ? 1 : 0, pop: c.mode === 'word' || c.mode === 'highlight' ? 1 : 0, scale: 1 } : {}); };
+A.applyBrand = () => { setCopied('copied', A.P.settings.capCustom); setCopied('copiedHook', A.P.settings.hookCustom); const b = A.P.settings.brand || '#ffd60a'; A.STY.color.box = b; A.STY.bold.hi = b; const lum = (parseInt(b.slice(1, 3), 16) * .299 + parseInt(b.slice(3, 5), 16) * .587 + parseInt(b.slice(5, 7), 16) * .114) / 255; A.STY.color.fill = lum > .6 ? '#111' : '#fff'; CARD.brand = [b, lum > .6 ? '#111' : '#fff', lum > .6 ? '#2a2a2a' : 'rgba(255,255,255,.85)']; };
+A.ANIMS = { pop: 'Pop in', slide: 'Slide up', fade: 'Fade', zoomout: 'Zoom out', blur: 'Blur in', words: 'Word by word', type: 'Typewriter', none: 'No animation' };
 A.CARD_THEMES = { dark: 'Dark card', light: 'Light card', brand: 'Brand color card', yellow: 'Yellow card', mint: 'Mint card' };
 
 /* styled text. opt: {prog,dur (caption word timing), color (override fill), chars (typewriter), alpha} */
@@ -29,7 +33,7 @@ A.styled = (g, t, size, cx, cy, maxW, id, opt = {}) => {
   const st = A.STY[id] || A.STY.outline; if (!t) return; size *= st.scale || 1;
   let txt = st.up ? t.toUpperCase() : st.low ? t.toLowerCase() : t;
   if (opt.chars != null) txt = txt.slice(0, opt.chars);
-  const words = txt.split(/\s+/).filter(Boolean); if (!words.length) return;
+  let words = txt.split(/\s+/).filter(Boolean); if (opt.words != null) words = words.slice(0, Math.max(1, opt.words)); if (!words.length) return;
   const prog = opt.prog, dur = opt.dur;
   let ai = -1, wStart = 0;
   if (prog != null && prog >= 0 && st.mode !== 'line') { const tot = words.reduce((a, w) => a + w.length + 1, 0); let acc = 0; for (let i = 0; i < words.length; i++) { const nx = acc + words[i].length + 1; if (prog * tot < nx || i === words.length - 1) { ai = i; wStart = acc / tot; break; } acc = nx; } }
@@ -67,9 +71,27 @@ A.videoRect = (el, z) => {
   if (s.fit === 'blur' && !vertical) { const k = Math.min(W / el.videoWidth, H / el.videoHeight) * z, w = el.videoWidth * k, h = el.videoHeight * k; return [(W - w) / 2, (H - h) / 2, w, h, true]; }
   return [...A.cover(el, W, H, z), false];
 };
+/* "Match inspo" color: compare this clip's look with the inspo's numbers and nudge it there */
+const statMap = new WeakMap(), stc = document.createElement('canvas'); stc.width = 27; stc.height = 48; const stx = stc.getContext('2d', { willReadFrequently: true });
+A.statsOf = el => {
+  let s = statMap.get(el); if (!s) { s = { n: 0, lum: 0, con: 0, sat: 0, warm: 0, last: -9 }; statMap.set(el, s); }
+  if (s.n < 8 && el.readyState >= 2 && Math.abs(el.currentTime - s.last) > .8) {
+    s.last = el.currentTime; stx.drawImage(el, ...A.cover(el, 27, 48, 1)); const d = stx.getImageData(0, 0, 27, 48).data, n = d.length / 4; let L = 0, L2 = 0, S = 0, R = 0, B = 0;
+    for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], l = .299 * r + .587 * g + .114 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b); L += l; L2 += l * l; S += mx ? (mx - mn) / mx : 0; R += r; B += b; }
+    const m = L / n, add = (k, v) => s[k] = (s[k] * s.n + v) / (s.n + 1);
+    add('lum', m); add('con', Math.sqrt(Math.max(1, L2 / n - m * m))); add('sat', S / n); add('warm', (R - B) / n); s.n++;
+  }
+  return s;
+};
+A.filterFor = el => {
+  const c = A.P.settings.color; if (c !== 'match') return A.FILT[c] || 'none';
+  const g = A.P.settings.grade, s = el && A.statsOf(el); if (!g || !s || !s.n) return 'none';
+  const b = A.clamp(g.lum / Math.max(1, s.lum), .8, 1.25), k = A.clamp(g.con / Math.max(1, s.con), .8, 1.35), sa = A.clamp(g.sat / Math.max(.02, s.sat), .6, 1.5), dw = g.warm - s.warm;
+  return `brightness(${b.toFixed(3)}) contrast(${k.toFixed(3)}) saturate(${sa.toFixed(3)})` + (dw > 6 ? ` sepia(${A.clamp(dw / 120, 0, .25).toFixed(3)})` : dw < -6 ? ` hue-rotate(${A.clamp(dw / 2, -12, 0).toFixed(1)}deg)` : '');
+};
 function drawVideo(g, el, z) {
   if (!el || !el.videoWidth) { g.fillStyle = '#141416'; g.fillRect(0, 0, W, H); return; }
-  const f = A.FILT[A.P.settings.color] || 'none', r = A.videoRect(el, z);
+  const f = A.filterFor(el), r = A.videoRect(el, z);
   if (r[4]) { sctx.drawImage(el, ...A.cover(el, 54, 96, 1)); g.imageSmoothingEnabled = true; g.filter = f === 'none' ? 'brightness(.7)' : f + ' brightness(.7)'; g.drawImage(small, 0, 0, W, H); }
   g.filter = f; g.drawImage(el, r[0], r[1], r[2], r[3]); g.filter = 'none';
 }
@@ -95,7 +117,7 @@ A.seg.update = async el => { if (!A.seg.ready || !el || !el.videoWidth) return; 
 const pc = document.createElement('canvas'); pc.width = W; pc.height = H; const pctx = pc.getContext('2d');
 function drawPerson(g, el, z) {
   if (!A.seg.mask || !el) return;
-  const r = A.videoRect(el, z), f = A.FILT[A.P.settings.color] || 'none';
+  const r = A.videoRect(el, z), f = A.filterFor(el);
   pctx.clearRect(0, 0, W, H); pctx.globalCompositeOperation = 'source-over';
   pctx.filter = 'blur(2px)'; pctx.drawImage(A.seg.mask, r[0], r[1], r[2], r[3]); pctx.filter = 'none';
   pctx.globalCompositeOperation = 'source-in'; pctx.filter = f; pctx.drawImage(el, r[0], r[1], r[2], r[3]); pctx.filter = 'none';
@@ -110,15 +132,20 @@ A.bgLum = (g, x, y, w, h) => {
 };
 
 /* ---------- layers ---------- */
+/* motion: entrances ease out (fast then soft), exits ease in and are quicker; nothing bounces forever */
+const easeOut = k => 1 - Math.pow(1 - k, 3), easeIn = k => k * k * k, backOut = k => { const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 function animState(l, t) {
   const age = t - l.start, left = l.end - t, a = l.anim || 'pop';
-  let alpha = 1, dy = 0, sc = 1, chars = null;
-  if (a === 'pop') { const k = A.clamp(age / .22, 0, 1); sc = k < 1 ? .6 + .55 * k - .15 * k * k * 2 + .2 * k * k : 1; sc = k < .7 ? .6 + (1.08 - .6) * (k / .7) : 1.08 - .08 * ((k - .7) / .3); alpha = A.clamp(age / .08, 0, 1); }
-  else if (a === 'slide') { const k = A.clamp(age / .3, 0, 1), e = 1 - Math.pow(1 - k, 3); dy = (1 - e) * 70; alpha = e; }
-  else if (a === 'fade') alpha = A.clamp(age / .3, 0, 1);
+  let alpha = 1, dy = 0, sc = 1, chars = null, words = null, blur = 0;
+  if (a === 'pop') { const k = A.clamp(age / .3, 0, 1); sc = .6 + .4 * backOut(k); alpha = A.clamp(age / .08, 0, 1); }
+  else if (a === 'slide') { const k = easeOut(A.clamp(age / .35, 0, 1)); dy = (1 - k) * 70; alpha = k; }
+  else if (a === 'fade') alpha = easeOut(A.clamp(age / .3, 0, 1));
+  else if (a === 'zoomout') { const k = easeOut(A.clamp(age / .4, 0, 1)); sc = 1.35 - .35 * k; alpha = A.clamp(age / .2, 0, 1); }
+  else if (a === 'blur') { const k = easeOut(A.clamp(age / .35, 0, 1)); blur = (1 - k) * 18; alpha = k; }
+  else if (a === 'words') words = 1 + Math.floor(age / .18);
   else if (a === 'type') chars = Math.floor(age / .045);
-  if (a !== 'none') alpha *= A.clamp(left / .15, 0, 1);
-  return { alpha, dy, sc, chars };
+  if (a !== 'none') { const k = A.clamp(1 - left / .18, 0, 1); if (k > 0) { const e = easeIn(k); alpha *= 1 - e; sc *= 1 - .04 * e; } }
+  return { alpha, dy, sc, chars, words, blur };
 }
 var CARD = { dark: ['rgba(18,18,22,.9)', '#fff', 'rgba(255,255,255,.75)'], light: ['rgba(255,255,255,.95)', '#111', '#444'], yellow: ['#ffd60a', '#111', '#2a2a2a'], mint: ['#3df5a0', '#0b2a1e', '#0b2a1e'] };
 function drawCard(g, l, s) {
@@ -137,7 +164,9 @@ function drawTextLayer(g, l, t, s) {
   let color = null;
   if (l.autoColor) { const lum = A.bgLum(g, l.x * W - 300, l.y * H - 80, 600, 160); color = lum > .62 ? '#111' : '#fff'; }
   g.save(); g.translate(l.x * W, l.y * H + s.dy); g.scale(s.sc, s.sc); g.translate(-l.x * W, -l.y * H);
-  A.styled(g, l.text, l.size || 80, l.x * W, l.y * H, 860, l.style || 'box', { color, chars: s.chars, alpha: s.alpha });
+  if (s.blur > .3) g.filter = `blur(${s.blur.toFixed(1)}px)`;
+  A.styled(g, l.text, l.size || 80, l.x * W, l.y * H, 860, l.style || 'box', { color, chars: s.chars, words: s.words, alpha: s.alpha });
+  g.filter = 'none';
   g.restore();
 }
 A.visibleLayers = t => A.P.layers.filter(l => t >= l.start && t < l.end);
@@ -145,16 +174,18 @@ A.visibleLayers = t => A.P.layers.filter(l => t >= l.start && t < l.end);
 /* draw full frame at output time t. info = {cutInfo} (video must already be at the right frame) */
 A.compose = (g, t, info, opt = {}) => {
   A.applyBrand();
-  const el = info ? A.media[info.cut.clip]?.el : null, z = info && info.cut.zoom ? 1.1 : 1;
+  const el = info ? A.media[info.cut.clip]?.el : null;
+  let z = 1; if (info && info.cut.zoom) { if (A.P.settings.zoomSmooth) { const k = A.clamp((info.src - info.cut.in) / Math.max(.1, info.cut.out - info.cut.in), 0, 1); z = 1 + .08 * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); } else z = 1.1; }
   drawVideo(g, el, z);
   const vis = A.visibleLayers(t);
   const behind = vis.filter(l => l.behind && l.type === 'text');
   behind.forEach(l => drawLayer(g, l, t));
   if (behind.length && A.seg.ready && !opt.noSeg) drawPerson(g, el, z);
+  vis.filter(l => l.type === 'media').sort((a, b) => (b.track ?? 0) - (a.track ?? 0)).forEach(l => A.drawMedia(g, l, t));
   // captions
   const s = A.P.settings;
-  if (s.autoCap !== false && info) { const k = A.capAt(info.cut.clip, info.src); if (k) A.styled(g, k.t, +s.capSize || 68, W / 2 - 30, (+s.capY || .615) * H, 820, s.capStyle, { prog: (info.src - k.a) / (k.z - k.a), dur: (k.z - k.a) / A.speed() }); }
-  vis.filter(l => !(l.behind && l.type === 'text')).forEach(l => drawLayer(g, l, t));
+  if (s.autoCap !== false && info && !opt.noCaps) { const k = A.capAt(info.cut.clip, info.src); if (k) A.styled(g, k.t, +s.capSize || 68, W / 2 - 30, (+s.capY || .615) * H, 820, s.capStyle, { prog: (info.src - k.a) / (k.z - k.a), dur: (k.z - k.a) / A.speed() }); }
+  vis.filter(l => l.type !== 'media' && !(l.behind && l.type === 'text')).forEach(l => drawLayer(g, l, t));
 };
 function drawLayer(g, l, t) { const s = animState(l, t); if (l.type === 'card') drawCard(g, l, s); else drawTextLayer(g, l, t, s); }
 A.drawCardPreview = drawCard;
@@ -192,7 +223,9 @@ A.audio = async () => {
     mgain = actx.createGain(); mgain.connect(dest); mgain.connect(mon);
     fxg = actx.createGain(); fxg.connect(dest); fxg.connect(mon);
     A.makeSfx(actx.sampleRate).catch(() => {});
+    A.AC = { actx, dest, mon };
   }
+  A.hookExtraAudio && A.hookExtraAudio();
   Object.values(A.media).forEach(m => { if (m.el && !m.node) { m.node = actx.createMediaElementSource(m.el); m.gn = actx.createGain(); m.node.connect(m.gn); m.gn.connect(voice); } });
   if (A.music && !A.music.node) { A.music.node = actx.createMediaElementSource(A.music.el); A.music.node.connect(mgain); }
   A.setGains();
@@ -214,6 +247,7 @@ A.seek = async t => {
   const tot = A.total(); t = A.clamp(t, 0, Math.max(0, tot - 0.001)); A.state.t = t; A.emit('time', t);
   const info = A.cutAt(t);
   if (info) { const el = A.media[info.cut.clip]?.el; if (el && el.readyState >= 1) { await seekEl(el, info.src); if (A.needSeg()) { await A.seg.init(); await A.seg.update(el); } } }
+  if (A.syncExtras) await A.syncExtras(t, false);
   A.compose(ctx, t, info);
 };
 A.redraw = () => { if (!A.state.busy) A.seek(A.state.t); };
@@ -239,14 +273,15 @@ A.play = async ({ from = 0, record = false, onProg } = {}) => {
       const s = tl[i]; if (s.end <= from + 1e-4) continue;
       const el = A.media[s.cut.clip]?.el; if (!el) continue;
       const startSrc = s.cut.in + Math.max(0, from - s.start) * sp;
-      if (rec && rec.state === 'recording') rec.pause(); if (mEl) mEl.pause();
+      if (rec && rec.state === 'recording') rec.pause(); if (mEl) mEl.pause(); A.pauseExtras();
       await seekEl(el, startSrc);
       if (seg) await A.seg.update(el);
-      const t0 = Math.max(from, s.start); A.compose(ctx, t0, { cut: s.cut, src: startSrc });
+      const t0 = Math.max(from, s.start); await A.syncExtras(t0, false); A.compose(ctx, t0, { cut: s.cut, src: startSrc });
       el.playbackRate = sp; el.preservesPitch = true;
       await el.play().catch(() => {});
       if (rec) { if (rec.state === 'inactive') rec.start(250); else if (rec.state === 'paused') rec.resume(); }
       if (mEl) { try { mEl.currentTime = t0 % (mEl.duration || 1e9); } catch (e) {} mEl.play().catch(() => {}); }
+      A.syncExtras(t0, true);
       let t = t0;
       while (!st.stop) {
         await frame();
@@ -254,6 +289,7 @@ A.play = async ({ from = 0, record = false, onProg } = {}) => {
         if (ct >= s.srcEnd - 0.005 || el.ended || t >= total) break;
         for (const fx of A.P.sfx) if (fx.at >= lastT && fx.at < t) A.playSfx(fx.name, fx.vol);
         lastT = t;
+        A.syncExtras(t, true);
         if (seg && (!A.lite || (Math.round(t * 30) % 2 === 0) || record)) await A.seg.update(el);
         A.compose(ctx, t, { cut: s.cut, src: ct });
         st.t = t; A.emit('time', t); onProg && onProg(t / total);
@@ -262,7 +298,7 @@ A.play = async ({ from = 0, record = false, onProg } = {}) => {
       for (const fx of A.P.sfx) if (fx.at >= lastT && fx.at < s.end) A.playSfx(fx.name, fx.vol);
       lastT = s.end; from = s.end;
     }
-    if (mEl) mEl.pause();
+    if (mEl) mEl.pause(); A.pauseExtras();
     if (rec && rec.state !== 'inactive') { if (rec.state === 'paused') rec.resume(); const p = once(rec, 'stop'); rec.stop(); await p; }
     if (record && !st.stop) return { blob: new Blob(chunks, { type: mime.split(';')[0] }), ext: mime.includes('mp4') ? 'mp4' : 'webm' };
     return null;

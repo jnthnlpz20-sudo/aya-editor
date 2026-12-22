@@ -2,8 +2,9 @@
    notes, Send to AI, style copier, standards & inspo, install as app. */
 (() => {
 const A = window.A, $ = A.$, esc = A.esc, store = A.store;
-A.VERSION = '2.2.0';
+A.VERSION = '2.3.0';
 A.CHANGES = [
+  ['2.3.0', 'Video, photo and audio layers: + Video / photo puts b-roll or a picture-in-picture over your video, + Audio adds music or sound on its own track. Copy style now copies the exact caption and hook look (color, outline or box, CAPS, size, position) and matches the colors. ✓ Check finds text under the TikTok buttons, too small or too quick to read, with one-click fixes. New animations (zoom out, blur in, word by word), slow push-in zoom, and Cover saves a cover image.'],
   ['2.2.0', 'Remove retakes: when you say a line again, only your last take stays (Auto edit → Remove retakes).'],
   ['2.1.0', 'Update files (.ayapack) from Jonathan: new templates, checklist and defaults in one click. Check for app update button.'],
   ['2.0.0', 'Project folders, layered timeline, notes + AI editor, text behind you, cards, sound effects, normalize loudness, safe zones for all platforms, install as app.']
@@ -68,7 +69,7 @@ $('savePreset').onclick = () => { const name = 'Aya Standard'; const p = store.g
 /* ---------- caption look cards ---------- */
 function drawCards() {
   const cur = A.P.settings.capStyle; A.applyBrand();
-  $('styGrid').innerHTML = Object.entries(A.STY).map(([k, x]) => `<button type="button" data-st="${k}" aria-pressed="${cur === k}"><canvas width="300" height="150"></canvas><span>${esc(x.n)}</span></button>`).join('');
+  $('styGrid').innerHTML = Object.entries(A.STY).filter(([k]) => k === 'copied' ? !!A.P.settings.capCustom : k !== 'copiedHook').map(([k, x]) => `<button type="button" data-st="${k}" aria-pressed="${cur === k}"><canvas width="300" height="150"></canvas><span>${esc(x.n)}</span></button>`).join('');
   $('styGrid').querySelectorAll('button').forEach(b => { const g = b.querySelector('canvas').getContext('2d'), gr = g.createLinearGradient(0, 0, 300, 150); gr.addColorStop(0, '#5b6b7a'); gr.addColorStop(1, '#2b2f36'); g.fillStyle = gr; g.fillRect(0, 0, 300, 150); A.styled(g, 'this is your caption', 36, 150, 75, 270, b.dataset.st, { prog: .55, dur: 1 }); });
 }
 $('styGrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const el = $('s_capStyle'); el.value = b.dataset.st; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); });
@@ -100,7 +101,17 @@ $('drop').onclick = () => $('fileIn').click(); $('drop').onkeydown = e => { if (
 $('fileIn').onchange = e => { addAndCopy(e.target.files); e.target.value = ''; };
 ['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('drop').classList.add('over'); } }));
 ['dragleave', 'drop'].forEach(t => window.addEventListener(t, e => { $('drop').classList.remove('over'); }));
-window.addEventListener('drop', e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); addAndCopy(e.dataTransfer.files); });
+window.addEventListener('drop', async e => {
+  if (!e.dataTransfer?.files?.length) return; e.preventDefault();
+  const files = [...e.dataTransfer.files], onTl = !!e.target.closest?.('#tl'), at = onTl ? A.tlTimeAt(e) : A.state.t;
+  const extras = files.filter(f => { const k = A.kindOf(f); return k === 'audio' || k === 'image' || (k === 'video' && onTl && A.P.clips.length); });
+  const clips = files.filter(f => !extras.includes(f));
+  if (clips.length) await addAndCopy(clips);
+  let t = at; for (const f of extras) { const it = await A.addMediaFile(f, t); if (it && A.kindOf(f) !== 'audio') t = it.end; }
+});
+const addExtras = async (files, kind) => { if (!A.P.clips.length) { A.emit('toast', 'Add your main clips first, then add layers on top.'); return; } if (!A.folder.dir) A.emit('toast', 'Tip: open your video folder first so these files are saved with the project.'); let t = A.state.t; for (const f of files) { const it = await A.addMediaFile(f, t); if (it && kind !== 'audio') t = it.end; } };
+$('mediaIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addExtras(f, 'media'); };
+$('audioIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addExtras(f, 'audio'); };
 $('musicIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (A.folder.dir) await A.folder.copyIntoFolder([f]); A.snap('music', true); A.setMusic(f); A.renderInspector(); e.target.value = ''; };
 $('srtIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; e.target.value = '';
@@ -122,7 +133,7 @@ $('bAuto').onclick = async () => {
 };
 
 /* ---------- transport + export ---------- */
-function updateButtons() { const ok = A.P.cuts.length > 0 && !A.state.busy; $('bPlay').disabled = !A.P.cuts.length; $('bExport').disabled = !ok; $('bXml').disabled = !ok; $('bPlay').textContent = A.state.busy ? '⏸ Pause' : '▶ Play'; }
+function updateButtons() { const ok = A.P.cuts.length > 0 && !A.state.busy; $('bPlay').disabled = !A.P.cuts.length; $('bExport').disabled = !ok; $('bXml').disabled = !ok; $('bCheck').disabled = !ok; $('bCover').disabled = !A.P.clips.length; $('bPlay').textContent = A.state.busy ? '⏸ Pause' : '▶ Play'; }
 A.on('busy', updateButtons);
 A.togglePlay = () => { if (A.state.busy) { A.stop(); return; } let from = A.state.t; if (from >= A.total() - .05) from = 0; A.play({ from, onProg: p => $('prog').style.width = (p * 100) + '%' }).catch(e => say(e.message)).finally(() => { $('prog').style.width = '0'; }); };
 $('bPlay').onclick = A.togglePlay;
@@ -153,7 +164,13 @@ A.buildXml = name => {
   const v = segs.map((g, i) => `<clipitem id="v-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out>${fileEl(g.c.clip)}${g.c.zoom ? '<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>110</value></parameter></effect></filter>' : ''}${link(i + 1)}</clipitem>`).join('');
   const a = segs.map((g, i) => `<clipitem id="a-${i + 1}"><name>${xe(clipOf(g.c.clip).file)}</name><enabled>TRUE</enabled><duration>${fr(clipOf(g.c.clip).dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out><file id="file-${idx(g.c.clip)}"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>${link(i + 1)}</clipitem>`).join('');
   const mus = A.P.audio.musicFile ? `<track><clipitem id="m-1"><name>${xe(A.P.audio.musicFile)}</name><enabled>TRUE</enabled>${rate}<start>0</start><end>${pos}</end><in>0</in><out>${pos}</out><file id="file-music"><name>${xe(A.P.audio.musicFile)}</name><pathurl>file://localhost/${xe(encodeURIComponent(A.P.audio.musicFile))}</pathurl>${rate}<media><audio><channelcount>2</channelcount></audio></media></file><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>` : '';
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq-1"><name>${xe(name)}</name><duration>${pos}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>1080</width><height>1920</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></format><track>${v}</track></video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><track>${a}</track>${mus}</audio></media></sequence></xmeml>`;
+  const pathUrl = p => 'file://localhost/' + String(p).split('/').map(encodeURIComponent).join('/'), fid = p => 'x-' + String(p).replace(/[^a-z0-9]/gi, '_'), seenX = new Set();
+  const xFile = (p, kind, dur) => { if (seenX.has(p)) return `<file id="${xe(fid(p))}"/>`; seenX.add(p); const x = Object.values(A.xel).find(e => e.path === p) || {}; return `<file id="${xe(fid(p))}"><name>${xe(p.split('/').pop())}</name><pathurl>${xe(pathUrl(p))}</pathurl>${rate}<duration>${fr(x.dur || dur || 10)}</duration><media>${kind !== 'audio' ? `<video><samplecharacteristics><width>${x.w || 1080}</width><height>${x.h || 1920}</height></samplecharacteristics></video>` : ''}${kind !== 'image' ? '<audio><channelcount>2</channelcount></audio>' : ''}</media></file>`; };
+  const ml = A.P.layers.filter(l => l.type === 'media' && l.start < max).sort((a, b) => a.start - b.start), vTracks = [];
+  ml.forEach(l => { let tr = vTracks.find(T => T.end <= l.start); if (!tr) { tr = { end: 0, items: [] }; vTracks.push(tr); } tr.items.push(l); tr.end = l.end; });
+  const vx = vTracks.map((T, ti) => `<track>${T.items.map((l, i) => { const st = fr(l.start), en = Math.min(fr(l.end), pos), inF = fr(l.in || 0); return `<clipitem id="mx-${ti}-${i}"><name>${xe(l.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(l.file, l.kind, l.end - l.start + (l.in || 0))}${l.full ? '' : `<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>${Math.round((l.scale || .6) * 100)}</value></parameter></effect></filter>`}</clipitem>`; }).join('')}</track>`).join('');
+  const ax = A.P.audios.filter(a => a.start < max).map((a, i) => { const st = fr(a.start), en = Math.min(fr(a.end), pos), inF = fr(a.in || 0); return `<track><clipitem id="ax-${i}"><name>${xe(a.file.split('/').pop())}</name><enabled>TRUE</enabled>${rate}<start>${st}</start><end>${en}</end><in>${inF}</in><out>${inF + en - st}</out>${xFile(a.file, 'audio', a.end - a.start + (a.in || 0))}<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>`; }).join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4"><sequence id="seq-1"><name>${xe(name)}</name><duration>${pos}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>1080</width><height>1920</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></format><track>${v}</track>${vx}</video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><track>${a}</track>${mus}${ax}</audio></media></sequence></xmeml>`;
   const lines = [];
   segs.forEach(g => { const s0 = g.inF / 30, s1 = g.outF / 30, off = g.st / 30; A.P.captions.filter(k => k.clip === g.c.clip && k.t.trim()).forEach(k => { const x = Math.max(s0, k.a), y = Math.min(s1, k.z); if (y - x > .05) lines.push({ a: off + x - s0, z: off + y - s0, t: k.t.trim() }); }); });
   for (let i = lines.length - 1; i > 0; i--) { const p = lines[i - 1], q = lines[i]; if (p.t === q.t && q.a - p.z < .1) { p.z = q.z; lines.splice(i, 1); } }
@@ -226,52 +243,148 @@ A.on('history', () => { $('bUndo').disabled = !A.canUndo(); $('bRedo').disabled 
 
 /* ---------- inspo style copier ---------- */
 const nearest = (v, opts) => opts.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
-function pixStyle(cx, b) { const w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0), d = cx.getImageData(b.x0, b.y0, w, h).data; let wh = 0, ye = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], bl = d[i + 2]; if (r > 215 && g > 215 && bl > 215) wh++; else if (r > 195 && g > 165 && bl < 120) ye++; } return wh / n > .5 ? 'box' : ye / n > .07 ? 'yellow' : 'outline'; }
 let tessW = null;
 async function ocrWorker() { if (tessW) return tessW; if (!window.Tesseract) return null; const base = new URL('lib/tess/', location.href).href; tessW = await Tesseract.createWorker(['eng', 'tgl'], 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base + 'lang', workerBlobURL: false }).catch(() => null); return tessW; }
+const cdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), lumOf = c => .299 * c[0] + .587 * c[1] + .114 * c[2];
+const hex = c => '#' + c.map(x => Math.round(A.clamp(x, 0, 255)).toString(16).padStart(2, '0')).join('');
+/* look of one line of on-screen text: fill, outline, box, highlight, weight, case, height */
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+const satOf = c => { const mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0; };
+function measureText(cx, b, FW, FH, text) {
+  const bx0 = Math.max(0, b.x0), by0 = Math.max(0, b.y0), bx1 = Math.min(FW, b.x1), by1 = Math.min(FH, b.y1), bw = bx1 - bx0, bh = by1 - by0;
+  if (bh < 6 || bw < 10) return null;
+  const pad = Math.max(3, Math.round(bh * .45)), X0 = Math.max(0, bx0 - pad), Y0 = Math.max(0, by0 - pad), X1 = Math.min(FW, bx1 + pad), Y1 = Math.min(FH, by1 + pad), ew = X1 - X0, eh = Y1 - Y0;
+  const e = cx.getImageData(X0, Y0, ew, eh).data, ring = [];
+  for (let y = 0; y < eh; y++) for (let x = 0; x < ew; x++) { const gx = x + X0, gy = y + Y0; if (gx >= bx0 && gx < bx1 && gy >= by0 && gy < by1) continue; const i = (y * ew + x) * 4; ring.push([e[i], e[i + 1], e[i + 2]]); }
+  const d = cx.getImageData(bx0, by0, bw, bh).data, inner = []; for (let i = 0; i < d.length; i += 4) inner.push([d[i], d[i + 1], d[i + 2]]);
+  const med = arr => [0, 1, 2].map(k => { const v = arr.map(p => p[k]).sort((x, y) => x - y); return v[v.length >> 1]; });
+  const rm = ring.length ? med(ring) : med(inner);
+  // a box = a flat patch right around the text that is different from what's further out
+  const ringAt = (p0, p1) => { const o = []; for (let y = 0; y < eh; y++) for (let x = 0; x < ew; x++) { const gx = x + X0, gy = y + Y0, dx = Math.max(bx0 - gx, gx - bx1 + 1, 0), dy = Math.max(by0 - gy, gy - by1 + 1, 0), dd = Math.max(dx, dy); if (dd > p0 && dd <= p1) { const i = (y * ew + x) * 4; o.push([e[i], e[i + 1], e[i + 2]]); } } return o; };
+  const nr = ringAt(0, Math.max(2, Math.round(bh * .12))), fr = ringAt(Math.round(pad * .75), pad), nm = nr.length ? med(nr) : rm, fm = fr.length ? med(fr) : rm;
+  const dev = (a, m) => a.reduce((s, p) => s + cdist(p, m), 0) / Math.max(1, a.length), nd = dev(nr, nm), fd = dev(fr, fm);
+  const nearIn = inner.filter(p => cdist(p, nm) < 45).length / inner.length;
+  const box = nr.length > 20 && nd < 24 && nearIn > .3 && (cdist(nm, fm) > 45 || fd > nd * 2 + 12 || (nd < 12 && fd < 12)) ? nm : null;
+  let C = [[...rm], inner.reduce((a, p) => lumOf(p) > lumOf(a) ? p : a, inner[0]).slice(), inner.reduce((a, p) => lumOf(p) < lumOf(a) ? p : a, inner[0]).slice()], lab = new Uint8Array(inner.length);
+  for (let it = 0; it < 8; it++) { const S = C.map(() => [0, 0, 0, 0]); inner.forEach((p, i) => { let bi = 0, bd = 1e9; C.forEach((c, k) => { const dd = cdist(p, c); if (dd < bd) { bd = dd; bi = k; } }); lab[i] = bi; S[bi][0] += p[0]; S[bi][1] += p[1]; S[bi][2] += p[2]; S[bi][3]++; }); C = C.map((c, k) => S[k][3] ? [S[k][0] / S[k][3], S[k][1] / S[k][3], S[k][2] / S[k][3]] : c); }
+  const cnt = [0, 1, 2].map(k => lab.reduce((s, x) => s + (x === k), 0));
+  let bgK = 0, bd = 1e9; C.forEach((c, k) => { const dd = cdist(c, box || rm); if (dd < bd) { bd = dd; bgK = k; } });
+  let txt = [0, 1, 2].filter(k => k !== bgK && cnt[k] > inner.length * .03).sort((x, y) => cnt[y] - cnt[x]);
+  if (!txt.length) return null;
+  // the text color is the bright or colorful group (an outline is the dark one)
+  if (txt.length > 1 && !box && lumOf(C[txt[0]]) < 70 && lumOf(C[txt[1]]) > 110) txt = [txt[1], txt[0]];
+  const fill = C[txt[0]];
+  let stroke = null, sw = 0, hi = null;
+  if (!box && lumOf(fill) > 100) {
+    const isF = new Uint8Array(inner.length); inner.forEach((p, i) => { if (cdist(p, fill) < 75) isF[i] = 1; });
+    const adjAt = (x, y, r) => DIRS.some(([dx, dy]) => { const xx = x + dx * r, yy = y + dy * r; return xx >= 0 && xx < bw && yy >= 0 && yy < bh && isF[yy * bw + xx]; });
+    const scan = r => { let near = 0, dark = 0, acc = [0, 0, 0]; for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x; if (isF[i] || !adjAt(x, y, r)) continue; near++; const p = inner[i]; if (lumOf(p) < 75) { dark++; acc[0] += p[0]; acc[1] += p[1]; acc[2] += p[2]; } } return { near, ratio: near ? dark / near : 0, col: dark ? acc.map(v => v / dark) : null }; };
+    const r1 = scan(Math.max(1, Math.round(bh * .05)));
+    if (r1.near > 20 && r1.ratio > .55) {
+      stroke = r1.col; const far = scan(Math.max(4, Math.round(bh * .4))).ratio;
+      if (far > .8) sw = .18;   // dark background: can't see how thick, use a normal outline
+      else { let t = 1; for (const k of [.08, .11, .15, .2]) { const r = Math.max(2, Math.round(bh * k)); if (scan(r).ratio > .5) t = r; else break; } sw = A.clamp(2 * t / (bh / .74), .08, .26); }
+    }
+  }
+  if (!stroke && txt.length > 1) { const o = C[txt[1]]; if (cdist(o, fill) > 120 && cnt[txt[1]] > inner.length * .12 && (satOf(o) > .35 || satOf(fill) > .35) && lumOf(o) > 90) hi = o; }
+  const letters = (text || '').replace(/[^A-Za-zÑñ]/g, ''), up = letters.length > 3 && letters.replace(/[^A-ZÑ]/g, '').length / letters.length > .8;
+  const dens = txt.reduce((s, k) => s + cnt[k], 0) / inner.length;
+  // real letter height from the text-colored pixels (OCR boxes can be loose)
+  let r0 = -1, r1h = -1; for (let y = 0; y < bh; y++) { let c = 0; for (let x = 0; x < bw; x++) if (cdist(inner[y * bw + x], fill) < 75) c++; if (c > Math.max(2, bw * .01)) { if (r0 < 0) r0 = y; r1h = y; } }
+  const th = r0 >= 0 ? Math.min(bh, r1h - r0 + 1) : bh;
+  return { fill, stroke, sw, box, hi, up, heavy: dens > .36, h: th / FH * 1920 };
+}
+/* keep the look that repeats across frames (real captions), drop one-off text (usernames, signs, UI) */
+function bestGroup(M, minFrames) {
+  const q = c => c ? c.map(x => Math.round(x / 48)).join('.') : '-';
+  const ok = M.filter(m => m.conf >= 60 && !/tiktok|capcut|@|\.com/i.test(m.text) && m.text.replace(/[^A-Za-zÑñ]/g, '').length >= 3);
+  const G = {}; ok.forEach(m => { const k = Math.round(m.y / .06) + '|' + q(m.fill) + '|' + (m.box ? 'b' : m.stroke ? 's' : 'n'); (G[k] = G[k] || []).push(m); });
+  const score = g => new Set(g.map(m => m.t)).size * 10 + g.length;
+  const best = Object.values(G).sort((a, b) => score(b) - score(a))[0];
+  return best && new Set(best.map(m => m.t)).size >= minFrames ? best : [];
+}
+function mergeLook(M, avgW) {
+  if (!M.length) return null;
+  const mid = a => { const v = [...a].sort((x, y) => x - y); return v[v.length >> 1]; }, vote = a => { const c = {}; a.forEach(x => c[x] = (c[x] || 0) + 1); return Object.keys(c).sort((x, y) => c[y] - c[x])[0]; };
+  const q = c => c ? hex(c.map(x => Math.round(x / 24) * 24)) : 'none';
+  const has = k => M.filter(m => m[k]).length > M.length / 2;
+  const pick = k => { const ok = M.filter(m => m[k]); if (!ok.length) return null; const top = vote(ok.map(m => q(m[k]))); const g = ok.filter(m => q(m[k]) === top); return hex([0, 1, 2].map(i => mid(g.map(m => m[k][i])))); };
+  const box = has('box') ? pick('box') : null, stroke = !box && has('stroke') ? pick('stroke') : null, hi = M.filter(m => m.hi).length >= Math.max(1, M.length / 3) ? pick('hi') : null;
+  const fill = pick('fill') || '#ffffff', up = has('up'), heavy = has('heavy'), y = mid(M.map(m => m.y));
+  const size = A.clamp(Math.round(mid(M.map(m => m.h)) / (up ? .74 : .92)), 40, 150);
+  const mode = avgW && avgW <= 1.3 ? 'word' : hi ? 'highlight' : 'line';
+  const look = { f: (heavy ? '900 {s}px "AE Mont"' : '800 {s}px "AE TikTok"'), fill, stroke, sw: stroke ? +mid(M.filter(m => m.stroke).map(m => m.sw)).toFixed(2) : 0, box, hi, mode, up, shadow: !box && !stroke };
+  const nm = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = .299 * r + .587 * g + .114 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return l > 200 ? 'white' : l < 60 ? 'black' : 'gray'; return r > 180 && g > 150 && b < 110 ? 'yellow' : g > r && g > b ? 'green' : b > r && b > g ? 'blue' : r > g * 1.6 && b > g ? 'pink' : r > g ? (g > 100 ? 'orange' : 'red') : 'colored'; };
+  const say = `${nm(fill)} ${up ? 'CAPS' : 'text'}${box ? ' on a ' + nm(box) + ' box' : stroke ? ' with ' + nm(stroke) + ' outline' : ' with shadow'}${hi ? ', ' + nm(hi) + ' highlight word' : ''}, ${heavy ? 'heavy' : 'bold'} font, size ${size}`;
+  return { look, size, y: +A.clamp(y, .08, .9).toFixed(3), say };
+}
 A.copyStyle = async (file, label, onP = () => {}) => {
   const url = URL.createObjectURL(file), v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = url; $('hidden').appendChild(v);
   try {
     await A.once(v, 'loadedmetadata'); if (!isFinite(v.duration)) { v.currentTime = 1e9; await A.once(v, 'seeked'); } const dur = v.duration; if (!(dur > 0 && isFinite(dur))) throw new Error('no video');
     const N = Math.min(360, Math.max(40, Math.round(dur * 5))), st = dur / N, sc = document.createElement('canvas'); sc.width = 36; sc.height = 64; const sx = sc.getContext('2d', { willReadFrequently: true });
-    let prev = null, diffs = [], R = 0, G = 0, B = 0, Sat = 0, Lu = 0, k = 0;
-    for (let i = 0; i < N; i++) { v.currentTime = Math.min(dur - .05, i * st + st / 2); await A.once(v, 'seeked'); sx.drawImage(v, 0, 0, 36, 64); const d = sx.getImageData(0, 0, 36, 64).data, g = new Float32Array(d.length / 4); for (let j = 0, q = 0; j < d.length; j += 4, q++) { const r = d[j], gg = d[j + 1], b = d[j + 2]; g[q] = .299 * r + .587 * gg + .114 * b; R += r; G += gg; B += b; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); Sat += mx ? (mx - mn) / mx : 0; Lu += g[q]; k++; } if (prev) { let s = 0; for (let q = 0; q < g.length; q++) s += Math.abs(g[q] - prev[q]); diffs.push(s / g.length); } prev = g; onP(i / N * .55); }
+    let prev = null, diffs = [], R = 0, G = 0, B = 0, Sat = 0, Lu = 0, Lu2 = 0, k = 0;
+    for (let i = 0; i < N; i++) { v.currentTime = Math.min(dur - .05, i * st + st / 2); await A.once(v, 'seeked'); sx.drawImage(v, 0, 0, 36, 64); const d = sx.getImageData(0, 0, 36, 64).data, g = new Float32Array(d.length / 4); for (let j = 0, q = 0; j < d.length; j += 4, q++) { const r = d[j], gg = d[j + 1], b = d[j + 2]; g[q] = .299 * r + .587 * gg + .114 * b; R += r; G += gg; B += b; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); Sat += mx ? (mx - mn) / mx : 0; Lu += g[q]; Lu2 += g[q] * g[q]; k++; } if (prev) { let s = 0; for (let q = 0; q < g.length; q++) s += Math.abs(g[q] - prev[q]); diffs.push(s / g.length); } prev = g; onP(i / N * .55); }
     const sd = [...diffs].sort((a, b) => a - b), med = sd[Math.floor(sd.length / 2)] || 0, thr = Math.max(14, med * 3); let cuts = 0, last = -9;
     diffs.forEach((x, i) => { const t = (i + 1) * st; if (x > thr && x >= (diffs[i - 1] || 0) && x >= (diffs[i + 1] || 0) && t - last > .3) { cuts++; last = t; } });
-    const shot = dur / (cuts + 1); R /= k; B /= k; Sat /= k; Lu /= k;
+    const shot = dur / (cuts + 1); R /= k; B /= k; Sat /= k; Lu /= k; const Con = Math.sqrt(Math.max(1, Lu2 / k - Lu * Lu));
     let music = false, startsTalking = null;
     try { const ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await file.arrayBuffer()); const a = ab.getChannelData(0), win = 320, db = []; for (let i = 0; i + win <= a.length; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += a[j] * a[j]; db.push(10 * Math.log10(s / win + 1e-10)); } const so = [...db].sort((x, y) => x - y), q = p => so[Math.floor(p * (so.length - 1))]; music = q(.1) > -38; const th = q(.1) + (q(.9) - q(.1)) * .5, f = db.findIndex(x => x > th); startsTalking = f < 0 ? null : f * .02; } catch (e) {}
     onP(.6);
-    let hook = '', capStyles = [], hookStyles = [], sizes = [], words = [];
+    let hook = '', capM = [], hookM = [], capFrame = null; const frames = {};
     const ow = await ocrWorker();
+    const fc = document.createElement('canvas'); fc.width = 720; fc.height = Math.round(v.videoHeight * 720 / v.videoWidth); const fx = fc.getContext('2d', { willReadFrequently: true });
+    const PADO = 48, oc = document.createElement('canvas'); oc.width = fc.width + PADO * 2; oc.height = fc.height + PADO * 2; { const g = oc.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, oc.width, oc.height); }
     if (ow) {
       const times = [.5, 1.3, 2.4].filter(t => t < dur).concat([.3, .42, .55, .68, .8, .92].map(f => f * dur));
-      const fc = document.createElement('canvas'); fc.width = 720; fc.height = Math.round(v.videoHeight * 720 / v.videoWidth); const fx = fc.getContext('2d', { willReadFrequently: true });
       for (let i = 0; i < times.length; i++) {
         v.currentTime = times[i]; await A.once(v, 'seeked'); fx.drawImage(v, 0, 0, fc.width, fc.height);
-        const { data } = await ow.recognize(fc, {}, { blocks: true }).catch(() => ({ data: {} }));
-        const lines = (data.blocks || []).flatMap(b => (b.paragraphs || []).flatMap(p => p.lines || [])).filter(l => l.confidence > 55 && /[a-z]{2,}/i.test(l.text));
-        const isHook = i < 3 && times[i] < 3; let capW = 0;
-        lines.forEach(l => { const yc = (l.bbox.y0 + l.bbox.y1) / 2 / fc.height, hgt = (l.bbox.y1 - l.bbox.y0) / fc.height * 1920, sty = pixStyle(fx, l.bbox); const clean = l.text.trim().split(/\s+/).filter(w => /^[A-Za-zÑñ'’-]{2,}[?!.,]?$|^\d+$/.test(w)).join(' ');
-          if (isHook && yc < .45) { if (clean && !hook.includes(clean)) hook += (hook ? ' ' : '') + clean; hookStyles.push(sty); } else if (yc >= .45 && yc < .88) { capStyles.push(sty); sizes.push(hgt); capW += clean ? clean.split(' ').length : 0; } });
-        if (capW) words.push(capW); onP(.6 + .4 * (i + 1) / times.length);
+        const isHook = i < 3 && times[i] < 3, getLines = d => (d.blocks || []).flatMap(b => (b.paragraphs || []).flatMap(p => p.lines || [])).filter(l => l.confidence > 55 && /[a-z]{2,}/i.test(l.text));
+        // OCR misses text that touches the frame edge, so read a padded copy and shift the boxes back
+        oc.getContext('2d').drawImage(fc, PADO, PADO);
+        const { data } = await ow.recognize(oc, {}, { blocks: true }).catch(() => ({ data: {} }));
+        const lines = getLines(data).map(l => ({ ...l, bbox: { x0: l.bbox.x0 - PADO, x1: l.bbox.x1 - PADO, y0: l.bbox.y0 - PADO, y1: l.bbox.y1 - PADO } })).filter(l => l.bbox.y1 > 0 && l.bbox.y0 < fc.height);
+        lines.forEach(l => {
+          const yc = (l.bbox.y0 + l.bbox.y1) / 2 / fc.height, m = measureText(fx, l.bbox, fc.width, fc.height, l.text);
+          const clean = l.text.trim().split(/\s+/).filter(w => /^[A-Za-zÑñ'’-]{2,}[?!.,]?$|^\d+$/.test(w)).join(' ');
+          if (!m || m.h > 280) return; m.y = yc; m.t = times[i]; m.text = l.text.trim(); m.conf = l.confidence;
+          if (isHook && yc < .45) { m.clean = clean; hookM.push(m); }
+          else if (yc >= .4 && yc < .9) { m.clean = clean; capM.push(m); }
+        });
+        frames[times[i]] = fc.toDataURL('image/jpeg', .7); onP(.6 + .4 * (i + 1) / times.length);
       }
     }
-    const vote = a => { const c = {}; a.forEach(x => c[x] = (c[x] || 0) + 1); return Object.keys(c).sort((x, y) => c[y] - c[x])[0]; };
-    const avgW = words.length ? words.reduce((a, b) => a + b, 0) / words.length : 0, avgH = sizes.length ? sizes.reduce((a, b) => a + b, 0) / sizes.length : 0;
+    if (!capFrame) { v.currentTime = dur * .5; await A.once(v, 'seeked'); fx.drawImage(v, 0, 0, fc.width, fc.height); capFrame = fc.toDataURL('image/jpeg', .7); }
     const set = { maxLen: [15, 30, 60, 90, 180].find(x => x >= dur - 1) || 9999 };
     if (shot < 1.6) Object.assign(set, { cut: true, gap: .25, zoom: true, speed: 1.1, sens: 60 }); else if (shot < 3.5) Object.assign(set, { cut: true, gap: .4, zoom: true, speed: 1, sens: 50 }); else Object.assign(set, { cut: true, gap: .7, zoom: false, speed: 1 });
-    const warm = R - B, lum = Lu / 255; set.color = warm > 14 ? 'warm' : warm < -6 ? 'cool' : (lum > .5 && Sat > .3) ? 'bright' : 'none';
-    set.music = music ? .28 : .1; set.autoCap = capStyles.length > 0 || A.P.settings.autoCap;
-    if (capStyles.length) set.capStyle = vote(capStyles); if (avgH) set.capSize = nearest(avgH * 1.3, [58, 68, 80]); if (avgW) set.capWords = avgW <= 3.5 ? 3 : avgW <= 6.5 ? 5 : 8;
-    if (hookStyles.length) { set.hookStyle = vote(hookStyles); set.hookSec = 3; }
+    set.color = 'match'; set.grade = { lum: Lu, con: Con, sat: Sat, warm: R - B };
+    set.music = music ? .28 : .1; set.autoCap = capM.length > 0 || A.P.settings.autoCap;
+    const capG = bestGroup(capM, 2), hookG = bestGroup(hookM, 1), perT = {}; capG.forEach(m => perT[m.t] = (perT[m.t] || 0) + (m.clean ? m.clean.split(' ').length : 0));
+    const wl = Object.values(perT).filter(Boolean), avgW = wl.length ? wl.reduce((a, b) => a + b, 0) / wl.length : 0;
+    if (capG.length) capFrame = frames[capG[0].t];
+    const cap = mergeLook(capG, avgW), hk = mergeLook(hookG, 4);
+    hook = hookG.length ? hookG.sort((a, b) => b.conf - a.conf)[0].clean || '' : '';
+    if (cap) { set.capCustom = cap.look; set.capStyle = 'copied'; set.capSize = cap.size; set.capY = cap.y; set.capWords = avgW <= 1.3 ? 1 : avgW <= 2.4 ? 2 : avgW <= 3.8 ? 3 : avgW <= 6.5 ? 5 : 8; }
+    if (hk) { set.hookCustom = hk.look; set.hookStyle = 'copiedHook'; set.hookSize = hk.size; set.hookY = hk.y; set.hookSec = 3; }
     const name = 'Copied: ' + (label ? label + ' · ' : '') + file.name.replace(/\.[^.]+$/, '').slice(0, 22);
     const p = store.get('presets', {}); p[name] = set; store.set('presets', p); presetList();
-    const lab = { box: 'white box', outline: 'white with outline', yellow: 'yellow' };
-    const notes = [`${A.fmt(dur)} long → max length ${set.maxLen === 9999 ? 'no limit' : set.maxLen + 's'}`, `${cuts} cuts, about ${shot.toFixed(1)}s per shot → ${shot < 1.6 ? 'fast jumpy cuts + zoom + 1.1x' : shot < 3.5 ? 'normal cuts + zoom' : 'relaxed cuts, no zoom'}`, capStyles.length ? `Captions: ${lab[set.capStyle] || set.capStyle}, about ${Math.round(avgW) || '?'} words at a time` : 'No captions spotted', hook ? `Hook text on screen: "${hook.slice(0, 80)}" (${lab[set.hookStyle] || set.hookStyle})` : 'No hook text spotted at the start', `Look: ${set.color === 'none' ? 'natural' : set.color}${music ? ' · music under the voice' : ''}${startsTalking != null ? ` · talking starts at ${startsTalking.toFixed(1)}s` : ''}`];
-    return { name, set, notes, hook, short: notes.slice(1, 3).join('; ') };
+    const notes = [`${A.fmt(dur)} long → max length ${set.maxLen === 9999 ? 'no limit' : set.maxLen + 's'}`, `${cuts} cuts, about ${shot.toFixed(1)}s per shot → ${shot < 1.6 ? 'fast jumpy cuts + zoom + 1.1x' : shot < 3.5 ? 'normal cuts + zoom' : 'relaxed cuts, no zoom'}`, cap ? `Captions: ${cap.say}, ${set.capWords === 1 ? 'one word at a time' : set.capWords + ' words at a time'}, ${Math.round(cap.y * 100)}% down the screen` : 'No captions spotted', hk ? `Hook text: ${hk.say}, ${Math.round(hk.y * 100)}% down${hook ? ` (theirs said "${hook.slice(0, 60)}")` : ''}` : 'No hook text spotted at the start', `Color: matched to theirs (${Lu > 140 ? 'bright' : Lu < 95 ? 'dark/moody' : 'medium'}, ${R - B > 10 ? 'warm' : R - B < -6 ? 'cool' : 'neutral'}, ${Sat > .38 ? 'colorful' : Sat < .22 ? 'muted' : 'normal'} colors)${music ? ' · music under the voice' : ''}`];
+    return { name, set, notes, hook, capFrame, short: notes.slice(1, 3).join('; ') };
   } finally { v.remove(); URL.revokeObjectURL(url); }
 };
+/* side by side: their frame and yours with the copied look */
+function compareHtml(r) {
+  try {
+    const c = document.createElement('canvas'); c.width = A.W; c.height = A.H; const g = c.getContext('2d');
+    const info = A.cutAt(A.state.t), c0 = A.P.clips[0], el0 = c0 && A.media[c0.id]?.el;
+    A.compose(g, A.state.t, info || (el0 ? { cut: { clip: c0.id, in: 0, out: c0.dur }, src: el0.currentTime } : null), { noSeg: true });
+    const s = A.P.settings;
+    if (s.capCustom && !A.P.captions.length) A.styled(g, 'this is how your captions will look', +s.capSize, A.W / 2 - 30, (+s.capY || .615) * A.H, 820, 'copied', { prog: .5, dur: 1 });
+    if (s.hookCustom) A.styled(g, s.hookText || 'Your hook here', +s.hookSize || 84, A.W / 2, (+s.hookY || .22) * A.H, 860, 'copiedHook');
+    const t = document.createElement('canvas'); t.width = 270; t.height = 480; t.getContext('2d').drawImage(c, 0, 0, 270, 480);
+    return `<div class="cmp"><figure><img src="${r.capFrame}" alt="Their video"><figcaption>Theirs</figcaption></figure><figure><img src="${t.toDataURL('image/jpeg', .75)}" alt="Your video with the copied look"><figcaption>Yours</figcaption></figure></div>`;
+  } catch (e) { return ''; }
+}
 document.querySelector('.copyIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   $('copyBar').hidden = false; $('copyOut').textContent = 'Studying ' + f.name + '… (about a minute)';
@@ -279,7 +392,7 @@ document.querySelector('.copyIn').onchange = async e => {
   $('copyBar').hidden = true; $('copyProg').style.width = '0';
   if (r.err) { $('copyOut').textContent = 'Could not read that video. Try an MP4 file.'; return; }
   $('preset').value = 'm:' + r.name; $('preset').onchange();
-  $('copyOut').innerHTML = '<b>Copied into template "' + esc(r.name) + '":</b><ul>' + r.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>Write your own hook. Theirs is only a guide. Press Make my edit to use it.';
+  $('copyOut').innerHTML = '<b>Copied into template "' + esc(r.name) + '":</b><ul>' + r.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' + compareHtml(r) + 'Write your own hook. Theirs is only a guide. Press <b>Make my edit</b> to use it.';
   inspo.unshift({ l: '(file) ' + f.name, n: r.short, g: 'Other', p: r.name }); drawInspo();
 };
 
@@ -352,4 +465,60 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
   const lastDir = A.folder.supported ? await A.folder.lastName() : '';
   if (lastDir) { const b = document.createElement('button'); b.textContent = 'Open "' + lastDir + '" again'; b.onclick = async () => { try { if (await A.folder.reopenLast()) b.remove(); } catch (e) { A.emit('toast', e.message); } }; $('bFolder').after(b); }
 })();
+})();
+
+/* ---------- Check my edit: Art Director + Motion Artist standards, with one-click fixes ---------- */
+(() => {
+const A = window.A, $ = A.$, esc = A.esc, W = A.W, H = A.H;
+const mc = document.createElement('canvas'); mc.width = W; mc.height = H; const mg = mc.getContext('2d');
+/* where a text/card layer sits on screen (px) */
+const rectOf = l => {
+  if (l.type === 'card') { const s = l.size || 60, h = s * 1.3 + (l.sub ? s * .95 : 0) + 64; return { x0: l.x * W - 420, x1: l.x * W + 420, y0: l.y * H - h / 2, y1: l.y * H + h / 2 }; }
+  mg.clearRect(0, 0, W, H); const r = A.styled(mg, l.text || ' ', l.size || 80, l.x * W, l.y * H, 860, l.style || 'box') || { w: 0, h: 0 };
+  return { x0: l.x * W - r.w / 2 - 8, x1: l.x * W + r.w / 2 + 8, y0: l.y * H - r.h / 2, y1: l.y * H + r.h / 2 };
+};
+const capRect = () => { const s = A.P.settings, sz = +s.capSize || 68, h = sz * 1.2 * 2; return { x0: 100, x1: W - 160, y0: (+s.capY || .615) * H - h / 2, y1: (+s.capY || .615) * H + h / 2 }; };
+const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const name = l => '"' + String(l.type === 'card' ? l.title : l.text || '').slice(0, 28) + '"';
+A.checkEdit = () => {
+  const s = A.P.settings, z = (A.SAFE[s.platform] || A.SAFE.tiktok).z, safe = { x0: z[3], x1: W - z[1], y0: z[0], y1: H - z[2] }, out = [];
+  const tot = A.total(), txt = A.P.layers.filter(l => l.type !== 'media' && l.start < tot);
+  txt.forEach(l => {
+    const r = rectOf(l), len = l.end - l.start, chars = String(l.type === 'card' ? (l.title || '') + (l.sub || '') : l.text || '').length;
+    if (r.y0 < safe.y0 || r.y1 > safe.y1 || r.x0 < safe.x0 - 20 || r.x1 > safe.x1 + 20) out.push({ who: 'Art Director', msg: `${name(l)} goes under the ${A.SAFE[s.platform]?.n || 'TikTok'} buttons or edge.`, fix: () => { const r = rectOf(l), h = (r.y1 - r.y0) / H, w = (r.x1 - r.x0) / W; l.y = A.clamp(l.y, safe.y0 / H + h / 2, safe.y1 / H - h / 2); l.x = A.clamp(l.x, safe.x0 / W + w / 2, safe.x1 / W - w / 2); } });
+    if (l.type === 'text' && (l.size || 80) < 48) out.push({ who: 'Art Director', msg: `${name(l)} is too small to read on a phone (${l.size}px, use 48+).`, fix: () => l.size = 56 });
+    const need = Math.max(l.role === 'hook' ? 1.5 : .5, chars / 17);
+    if (len < need - .05) out.push({ who: 'Motion Artist', msg: `${name(l)} is on screen ${len.toFixed(1)}s; it needs about ${need.toFixed(1)}s to read.`, fix: () => l.end = +(l.start + need).toFixed(2) });
+    if (s.autoCap !== false && A.P.captions.length && hit(r, capRect())) out.push({ who: 'Art Director', msg: `${name(l)} sits on top of the captions.`, fix: () => { const h = (r.y1 - r.y0) / H, c = capRect(); l.y = A.clamp(c.y0 / H - h / 2 - .02, safe.y0 / H + h / 2, 1); } });
+  });
+  for (let i = 0; i < txt.length; i++) for (let j = i + 1; j < txt.length; j++) { const a = txt[i], b = txt[j]; if (a.start < b.end && b.start < a.end && hit(rectOf(a), rectOf(b))) out.push({ who: 'Art Director', msg: `${name(a)} and ${name(b)} cover each other.`, fix: () => { b.start = Math.max(b.start, a.end); if (b.end <= b.start) b.end = b.start + 1.5; } }); }
+  const starts = txt.map(l => l.start).sort((x, y) => x - y); for (let i = 1; i < starts.length; i++) if (Math.abs(starts[i] - starts[i - 1]) < .03) { out.push({ who: 'Motion Artist', msg: 'Two graphics pop in at the exact same moment. A small delay reads better.', fix: () => { const same = txt.filter(l => Math.abs(l.start - starts[i]) < .03); same.forEach((l, k) => { l.start += k * .15; }); } }); break; }
+  if (s.autoCap !== false && A.P.captions.length) { const c = capRect(); if (c.y1 > safe.y1 || c.y0 < safe.y0) out.push({ who: 'Art Director', msg: 'Captions are too low; the TikTok caption and buttons cover them.', fix: () => s.capY = +((safe.y1 - (c.y1 - c.y0) / 2 - 10) / H).toFixed(3) }); if ((+s.capSize || 68) < 48) out.push({ who: 'Art Director', msg: 'Captions are too small to read on a phone.', fix: () => s.capSize = 58 }); }
+  if (!txt.some(l => l.start < .6) && !(s.hookText || '').trim()) out.push({ who: 'Art Director', msg: 'No hook text in the first second. Most people decide in the first 3 seconds.', fix: null });
+  if (A.P.audio.musicFile && +A.P.audio.music > .4) out.push({ who: 'Motion Artist', msg: 'Music is loud. Keep it under the voice (around 10–25%).', fix: () => A.P.audio.music = .2 });
+  if (A.P.sfx.length > tot / 2) out.push({ who: 'Motion Artist', msg: `${A.P.sfx.length} sound effects in ${Math.round(tot)}s is a lot. Keep them for reveals and punchlines.`, fix: null });
+  return out;
+};
+let last = [];
+A.showCheck = () => {
+  last = A.checkEdit(); const insp = $('insp');
+  insp.innerHTML = `<h3>Check my edit</h3>${last.length ? `<p class="hint">${last.length} thing${last.length > 1 ? 's' : ''} to look at. ⌘Z undoes a fix.</p><ul class="chkList">${last.map((x, i) => `<li><b>${esc(x.who)}:</b> ${esc(x.msg)} ${x.fix ? `<button data-fix="${i}">Fix</button>` : ''}</li>`).join('')}</ul>${last.some(x => x.fix) ? '<button data-fix="all" class="go wide">Fix all</button>' : ''}` : '<p>✅ All good: text inside the safe zone, big enough, on screen long enough, nothing covering the captions.</p>'}`;
+};
+$('insp').addEventListener('click', e => {
+  const f = e.target.dataset.fix; if (f === undefined) return; A.snap('fix', true);
+  if (f === 'all') { for (let k = 0; k < 3; k++) { const L = A.checkEdit().filter(x => x.fix); if (!L.length) break; L.forEach(x => x.fix()); } } else last[+f] && last[+f].fix && last[+f].fix();
+  A.changed('fix'); A.syncSettingsUI(); A.setGains && A.setGains(); A.renderTimeline(); A.redraw(); setTimeout(A.showCheck, 60);
+});
+$('bCheck').onclick = () => { A.sels = []; A.renderTimeline(); A.showCheck(); };
+
+/* ---------- Save cover: this frame as a TikTok cover PNG (no captions) ---------- */
+$('bCover').onclick = async () => {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), t = A.state.t;
+  const info = A.cutAt(t), c0 = A.P.clips[0], el0 = c0 && A.media[c0.id]?.el;
+  A.compose(g, t, info || (el0 ? { cut: { clip: c0.id, in: 0, out: c0.dur }, src: el0.currentTime } : null), { noCaps: true });
+  const s = A.P.settings; if (!A.visibleLayers(t).some(l => l.type !== 'media') && (s.hookText || '').trim()) A.styled(g, s.hookText.trim(), Math.max(96, +s.hookSize || 84), W / 2, H * .42, 900, s.hookStyle || 'box');
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), nm = 'cover_' + A.fmt(t).replace(':', 'm') + 's.png';
+  if (A.folder.dir) { const p = await A.folder.saveExport(nm, blob); A.emit('toast', 'Cover saved: ' + p + ' (use it when you upload, if the app lets you pick a cover image)'); }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; a.click(); }
+};
 })();

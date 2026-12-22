@@ -9,7 +9,9 @@ let pps = 40, fit = true;
 const PAL = ['#ff3b6b', '#2f9e8f', '#7a5cff', '#e8892b', '#3b82f6', '#c2410c', '#0f766e', '#a21caf'];
 const clipColor = id => PAL[Math.max(0, A.P.clips.findIndex(c => c.id === id)) % PAL.length];
 const clipNo = id => A.P.clips.findIndex(c => c.id === id) + 1;
-const LIST = { cut: 'cuts', cap: 'captions', layer: 'layers', sfx: 'sfx', note: 'notes' };
+const LIST = { cut: 'cuts', cap: 'captions', layer: 'layers', sfx: 'sfx', aud: 'audios', note: 'notes' };
+const fname = p => String(p || '').split('/').pop();
+const layLabel = l => l.type === 'card' ? l.title : l.type === 'media' ? (l.kind === 'image' ? '🖼 ' : '🎬 ') + fname(l.file) : l.text;
 const isSel = (t, id) => A.sels.some(s => s.type === t && s.id === id);
 
 /* ---------- graphic tracks: each layer has its own track number; empty tracks clean themselves up ---------- */
@@ -33,8 +35,11 @@ A.renderTimeline = () => {
   const cuts = tlx.map(s => `<b class="blk cut${sc('cut', s.cut.id)}" data-t="cut" data-id="${s.cut.id}" style="left:${x(s.start)};width:${w(s.start, s.end)};--c:${clipColor(s.cut.clip)}" title="Clip ${clipNo(s.cut.clip)} ${A.fmtT(s.cut.in)}–${A.fmtT(s.cut.out)}"><span>${clipNo(s.cut.clip)}${s.cut.zoom ? ' ⤢' : ''}${s.cut.group ? ' ⛓' : ''}</span><u class="hl"></u><u class="hr"></u></b>`).join('');
   const caps = A.P.captions.flatMap(k => A.srcPieces(k.clip, k.a, k.z).map(p => `<b class="blk cap${sc('cap', k.id)}" data-t="cap" data-id="${k.id}" style="left:${x(p.start)};width:${w(p.start, p.end)}"><span>${esc(k.t)}</span><u class="hl"></u><u class="hr"></u></b>`)).join('');
   const nT = A.fixTracks();
-  const trackRows = Array.from({ length: nT }, (_, tr) => `<div class="row lay" data-r="layer" data-track="${tr}"><em>Text ${tr + 1}</em>${A.P.layers.filter(l => l.track === tr).map(l => `<b class="blk lay ${l.type}${sc('layer', l.id)}" data-t="layer" data-id="${l.id}" style="left:${x(l.start)};width:${w(l.start, l.end)}"><span>${l.group ? '⛓ ' : ''}${l.behind ? '◐ ' : ''}${esc(l.type === 'card' ? l.title : l.text)}</span><u class="hl"></u><u class="hr"></u></b>`).join('')}</div>`).join('');
+  const trackRows = Array.from({ length: nT }, (_, tr) => `<div class="row lay" data-r="layer" data-track="${tr}"><em>Layer ${tr + 1}</em>${A.P.layers.filter(l => l.track === tr).map(l => `<b class="blk lay ${l.type}${l.type === 'media' && !A.xfiles[l.file] ? ' miss' : ''}${sc('layer', l.id)}" data-t="layer" data-id="${l.id}" style="left:${x(l.start)};width:${w(l.start, l.end)}"><span>${l.group ? '⛓ ' : ''}${l.behind ? '◐ ' : ''}${esc(layLabel(l))}</span><u class="hl"></u><u class="hr"></u></b>`).join('')}</div>`).join('');
   const sfx = A.P.sfx.map(s => `<b class="pin sfx${sc('sfx', s.id)}" data-t="sfx" data-id="${s.id}" style="left:${x(s.at)}" title="${esc(A.SFX_NAMES[s.name] || s.name)}">♪</b>`).join('');
+  const lanes = []; [...A.P.audios].sort((a, b) => a.start - b.start).forEach(a => { let i = lanes.findIndex(L => L.end <= a.start + 1e-3); if (i < 0) { lanes.push({ end: 0, items: [] }); i = lanes.length - 1; } lanes[i].items.push(a); lanes[i].end = a.end; });
+  const audRows = lanes.map((L, i) => `<div class="row" data-r="aud"><em>Audio ${i + 1}</em>${L.items.map(a => `<b class="blk aud${A.xfiles[a.file] ? '' : ' miss'}${sc('aud', a.id)}" data-t="aud" data-id="${a.id}" style="left:${x(a.start)};width:${w(a.start, a.end)}" title="${esc(fname(a.file))}"><span>♫ ${esc(fname(a.file))}</span><u class="hl"></u><u class="hr"></u></b>`).join('')}</div>`).join('');
+  const musRow = A.P.audio.musicFile ? `<div class="row short" data-r="music"><em>Music</em><b class="blk mus" style="left:0;width:${w(0, total)}" title="Background music: change its volume in Sound (click an empty spot)"><span>♫ ${esc(A.P.audio.musicFile)}</span></b></div>` : '';
   const notes = A.P.notes.map(n => `<b class="pin note st-${n.status}${sc('note', n.id)}" data-t="note" data-id="${n.id}" style="left:${x(n.at)}" title="${esc(n.text)}">✎</b>`).join('');
   tl.innerHTML = `<div class="tin" style="width:${Wd}px">
     <div class="row ruler" data-r="ruler">${ruler}</div>
@@ -43,6 +48,7 @@ A.renderTimeline = () => {
     <div class="row" data-r="cap"><em>Captions</em>${caps}</div>
     <div class="row main" data-r="video"><em>Video</em>${cuts}</div>
     <div class="row short" data-r="sfx"><em>SFX</em>${sfx}</div>
+    ${audRows}${musRow}
     <div class="row short" data-r="note"><em>Notes</em>${notes}</div>
     <div id="ph" style="left:${x(A.state.t)}"></div></div>`;
   tl.scrollLeft = keep;                         // timeline stays where you are
@@ -82,8 +88,8 @@ A.groupSel = () => {
 };
 /* copy / paste / duplicate */
 let clip = null;
-A.copySel = () => { const objs = A.selObjs().filter(x => ['layer', 'sfx', 'note', 'cut'].includes(x.s.type)); if (!objs.length) return false; clip = objs.map(x => ({ type: x.s.type, o: JSON.parse(JSON.stringify(x.o)) })); A.emit('toast', 'Copied ' + clip.length); return true; };
-const tOf = (type, o) => type === 'layer' ? o.start : type === 'cut' ? 0 : o.at;
+A.copySel = () => { const objs = A.selObjs().filter(x => ['layer', 'sfx', 'aud', 'note', 'cut'].includes(x.s.type)); if (!objs.length) return false; clip = objs.map(x => ({ type: x.s.type, o: JSON.parse(JSON.stringify(x.o)) })); A.emit('toast', 'Copied ' + clip.length); return true; };
+const tOf = (type, o) => type === 'layer' || type === 'aud' ? o.start : type === 'cut' ? 0 : o.at;
 A.paste = (at = A.state.t) => {
   if (!clip) return; A.snap('paste', true);
   const t0 = Math.min(...clip.filter(c => c.type !== 'cut').map(c => tOf(c.type, c.o)), Infinity), ns = [], gmap = {};
@@ -91,6 +97,7 @@ A.paste = (at = A.state.t) => {
     const n = JSON.parse(JSON.stringify(o)); n.id = A.uid(); delete n.role;
     if (n.group) n.group = gmap[n.group] = gmap[n.group] || 'g' + A.uid();
     if (type === 'layer') { const d = n.end - n.start; n.start = at + (o.start - t0); n.end = n.start + d; n.track = (n.track ?? 0) + 0.5; }
+    else if (type === 'aud') { const d = n.end - n.start; n.start = at + (o.start - t0); n.end = n.start + d; }
     else if (type === 'sfx' || type === 'note') { n.at = at + (o.at - t0); if (type === 'note') n.status = 'open'; }
     if (type === 'cut') { const info = A.cutAt(at), i = info ? A.P.cuts.indexOf(info.cut) + 1 : A.P.cuts.length; A.P.cuts.splice(i, 0, n); }
     else A.P[LIST[type]].push(n);
@@ -98,7 +105,7 @@ A.paste = (at = A.state.t) => {
   });
   A.changed('paste'); A.sels = ns; A.renderTimeline(); A.renderInspector();
 };
-A.duplicate = () => { const objs = A.selObjs(); if (!objs.length) return; const end = Math.max(...objs.map(({ s, o }) => s.type === 'layer' ? o.end : s.type === 'cut' ? A.state.t : o.at + .3)); if (A.copySel()) A.paste(end); };
+A.duplicate = () => { const objs = A.selObjs(); if (!objs.length) return; const end = Math.max(...objs.map(({ s, o }) => s.type === 'layer' || s.type === 'aud' ? o.end : s.type === 'cut' ? A.state.t : o.at + .3)); if (A.copySel()) A.paste(end); };
 
 /* ---------- pointer: select, move, trim many at once, change layer, seek ---------- */
 let drag = null;
@@ -130,11 +137,13 @@ tl.addEventListener('pointermove', e => {
     const o = it.o, g = it.g, cd = o.clip ? (A.P.clips.find(c => c.id === o.clip)?.dur || 1e9) : 1e9;
     if (it.t === 'cut') { if (drag.mode === 'l') o.in = A.clamp(g.in + dt * sp, 0, o.out - .1); else if (drag.mode === 'r') o.out = A.clamp(g.out + dt * sp, o.in + .1, cd); }
     else if (it.t === 'cap') { if (drag.mode === 'move') { const d = A.clamp(dt * sp, -g.a, cd - g.z); o.a = g.a + d; o.z = g.z + d; } else if (drag.mode === 'l') o.a = A.clamp(g.a + dt * sp, 0, o.z - .1); else o.z = A.clamp(g.z + dt * sp, o.a + .1, cd); }
+    else if (it.t === 'aud' || (it.t === 'layer' && o.type === 'media')) { const x = A.xel[o.id], dur = x && x.dur > 0 ? x.dur : 1e9, len = g.end - g.start; if (drag.mode === 'move') { o.start = Math.max(0, g.start + dt); o.end = o.start + len; if (it.t === 'layer' && toTrack != null && it.o === A.findSel({ type: drag.type, id: A.sel.id })) o.track = toTrack; } else if (drag.mode === 'l') { const d = A.clamp(dt, -Math.min(g.start, g.in || 0), len - .1); o.start = g.start + d; o.in = (g.in || 0) + d; } else o.end = A.clamp(g.end + dt, o.start + .1, o.start + Math.max(.1, dur - (o.in || 0))); if (o.kind === 'image') o.end = Math.max(o.start + .1, drag.mode === 'r' ? g.end + dt : o.end); }
     else if (it.t === 'layer') { const len = g.end - g.start; if (drag.mode === 'move') { o.start = Math.max(0, g.start + dt); o.end = o.start + len; if (toTrack != null && it.o === A.findSel({ type: drag.type, id: A.sel.id })) o.track = toTrack === -1 ? -1 : toTrack; } else if (drag.mode === 'l') o.start = A.clamp(g.start + dt, 0, o.end - .1); else o.end = Math.max(o.start + .1, g.end + dt); }
     else if (it.t === 'sfx' || it.t === 'note') o.at = Math.max(0, g.at + dt);
   }
   A.renderTimeline(); A.redraw();
 });
+A.tlTimeAt = tAt;
 tl.addEventListener('pointerup', () => { if (drag && drag.moved) { A.changed('drag'); A.renderInspector(); } drag = null; });
 
 /* ---------- inspector ---------- */
@@ -164,9 +173,13 @@ A.renderInspector = () => {
      <p class="hint">Caption look and size are in Caption look (left).</p><div class="row2b"><button data-act="del" class="warn">Delete caption</button></div>`;
   } else if (t === 'layer') {
     const common = `${rng('x', o.x, 0, 1, .01, 'Left ↔ right', v => Math.round(v * 100) + '%')}${rng('y', o.y, 0, 1, .01, 'Up ↕ down', v => Math.round(v * 100) + '%')}${rng('size', o.size, 24, 160, 1, 'Size', v => v + 'px')}${sel('anim', o.anim, A.ANIMS, 'Animation')}${num('start', o.start, 'Starts (seconds)')}${num('end', o.end, 'Ends (seconds)')}`;
-    if (o.type === 'card') h = `<h3>Card</h3>${txt('title', o.title, 'Title')}${txt('sub', o.sub || '', 'Small line (optional)')}${sel('theme', o.theme || 'dark', A.CARD_THEMES, 'Card color')}${common}`;
+    if (o.type === 'media') { const xx = A.xel[o.id]; h = `<h3>${o.kind === 'image' ? 'Photo' : 'Video'} layer</h3><p class="hint">${esc(fname(o.file))}${A.xfiles[o.file] ? '' : ' — file missing. Put it back in the extras folder.'}</p>${chk('full', o.full, 'Fill the whole screen (b-roll)')}${o.full ? '' : rng('scale', o.scale, .1, 1, .01, 'Size', v => Math.round(v * 100) + '%') + rng('x', o.x, 0, 1, .01, 'Left ↔ right', v => Math.round(v * 100) + '%') + rng('y', o.y, 0, 1, .01, 'Up ↕ down', v => Math.round(v * 100) + '%') + chk('border', o.border, 'White border + shadow')}${rng('opacity', o.opacity ?? 1, 0, 1, .02, 'Opacity', v => Math.round(v * 100) + '%')}${o.kind === 'video' ? rng('vol', o.vol ?? 0, 0, 1.5, .05, 'Its sound', v => Math.round(v * 100) + '%') + num('in', o.in || 0, 'Starts from (video seconds)') : ''}${sel('anim', o.anim || 'none', { none: 'No animation', fade: 'Fade', pop: 'Pop in', slide: 'Slide up' }, 'Animation')}${num('start', o.start, 'Starts (seconds)')}${num('end', o.end, 'Ends (seconds)')}${xx && xx.dur ? `<p class="hint">Video length ${A.fmtT(xx.dur)}</p>` : ''}`; }
+    else if (o.type === 'card') h = `<h3>Card</h3>${txt('title', o.title, 'Title')}${txt('sub', o.sub || '', 'Small line (optional)')}${sel('theme', o.theme || 'dark', A.CARD_THEMES, 'Card color')}${common}`;
     else h = `<h3>Text${o.role ? ' · ' + o.role : ''}</h3>${txt('text', o.text, 'Text')}${sel('style', o.style, Object.fromEntries(Object.entries(A.STY).map(([k, v]) => [k, v.n])), 'Look')}${common}${chk('behind', o.behind, 'Put text behind me (person)')}${chk('autoColor', o.autoColor, 'Auto color (dark/light background)')}`;
     h += `<div class="row2b"><button data-act="dup">Duplicate (⌘D)</button><button data-act="del" class="warn">Delete</button></div>`;
+  } else if (t === 'aud') {
+    const xx = A.xel[o.id];
+    h = `<h3>Audio track</h3><p class="hint">${esc(fname(o.file))}${A.xfiles[o.file] ? '' : ' — file missing. Put it back in the extras folder.'}</p>${rng('vol', o.vol, 0, 1.5, .05, 'Volume', v => Math.round(v * 100) + '%')}${num('fadeIn', o.fadeIn || 0, 'Fade in (seconds)')}${num('fadeOut', o.fadeOut || 0, 'Fade out (seconds)')}${num('start', o.start, 'Starts (seconds)')}${num('end', o.end, 'Ends (seconds)')}${num('in', o.in || 0, 'Starts from (file seconds)')}${xx && xx.dur ? `<p class="hint">File length ${A.fmtT(xx.dur)}</p>` : ''}<div class="row2b"><button data-act="dup">Duplicate (⌘D)</button><button data-act="del" class="warn">Delete</button></div>`;
   } else if (t === 'sfx') {
     h = `<h3>Sound effect</h3>${sel('name', o.name, A.SFX_NAMES, 'Sound')}${rng('vol', o.vol, 0, 1.5, .05, 'Volume', v => Math.round(v * 100) + '%')}${num('at', o.at, 'Plays at (seconds)')}<div class="row2b"><button data-act="hear">▶ Hear it</button><button data-act="del" class="warn">Delete</button></div>`;
   } else if (t === 'note') {
@@ -184,10 +197,11 @@ insp.addEventListener('input', e => {
   let v = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' ? +el.value : el.value;
   const objs = A.selObjs().filter(x => x.s.type === (A.sel && A.sel.type));
   if (!objs.length) { A.P.audio[k] = v; A.setGains(); }
-  else objs.forEach(({ o }) => { if (k in o || ['behind', 'autoColor', 'sub', 'theme'].includes(k)) { if ((k === 'text' || k === 't' || k === 'title' || k === 'in' || k === 'out' || k === 'a' || k === 'z' || k === 'start' || k === 'end' || k === 'at') && o !== A.findSel()) return; o[k] = v; } if (k === 'out' && o.clip) o.out = Math.max(o.in + .1, o.out); });
+  else objs.forEach(({ o }) => { if (k in o || ['behind', 'autoColor', 'sub', 'theme', 'border', 'fadeIn', 'fadeOut'].includes(k)) { if ((k === 'text' || k === 't' || k === 'title' || k === 'in' || k === 'out' || k === 'a' || k === 'z' || k === 'start' || k === 'end' || k === 'at') && o !== A.findSel()) return; o[k] = v; } if (k === 'out' && o.clip) o.out = Math.max(o.in + .1, o.out); });
   const prim = A.findSel(); if (prim && A.sel.type === 'note' && k === 'text' && prim.status === 'question') { prim.status = 'open'; }
   const lab = $('iv_' + k); if (lab) lab.textContent = el.type === 'range' ? (k === 'size' ? v + 'px' : Math.round(v * 100) + '%') : '';
   A.changed('inspector'); A.renderTimeline(); A.redraw();
+  if (k === 'full') A.renderInspector();
 });
 insp.addEventListener('change', () => { editing = false; });
 insp.addEventListener('click', e => {
