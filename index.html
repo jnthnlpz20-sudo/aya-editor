@@ -3,702 +3,264 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aya Auto Editor</title>
-<meta name="claude:search" content="A drag-and-drop video auto-editor for vertical TikTok videos that runs in the browser. Drop clips, pick a preset, and it cuts dead air, crops to 9:16, adds a hook title, captions from an SRT file, end text and music, then exports a video file. It also keeps a creator's saved style standards, a pre-post checklist and an inspiration list of links.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<title>Aya Editor</title>
+<meta name="claude:search" content="Aya Editor is a TikTok video editor that runs in the browser and installs as an app. Drop clips and it cuts dead air, writes Taglish captions, adds hook text, cards, sound effects and music, then exports 9:16 video. It has a layered timeline, notes that an AI editor can act on, style copying from a reference video, and a posting checklist.">
+<meta name="theme-color" content="#ff3b6b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121214);--ink:light-dark(#151515,#f1efec);--mut:light-dark(#5d5d63,#a5a3a8);--line:light-dark(#e4e2df,#2c2c31);--panel:light-dark(#f6f4f1,#1b1b1f);--acc:#ff3b6b;--acc2:light-dark(#1c7c74,#4fc2b6)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:Montserrat,"DM Sans",sans-serif;line-height:1.05;margin:0}
-button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
-button.go{background:var(--acc);border-color:var(--acc);color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
-input[type=text],select,textarea,input[type=number]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
-.hint{font-size:13px;color:var(--mut);font-weight:400}
 @font-face{font-family:"AE TikTok";font-weight:800;font-display:block;src:url(lib/fonts/tiktok-sans-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"AE Mont";font-weight:900;font-display:block;src:url(lib/fonts/montserrat-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:"AE Mont";font-weight:800;font-display:block;src:url(lib/fonts/montserrat-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"AE Poppins";font-weight:800;font-display:block;src:url(lib/fonts/poppins-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"AE Nunito";font-weight:800;font-display:block;src:url(lib/fonts/nunito-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"AE Playfair";font-weight:700;font-style:italic;font-display:block;src:url(lib/fonts/playfair-display-latin-700-italic.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121214);--ink:light-dark(#151515,#f1efec);--mut:light-dark(#5d5d63,#a5a3a8);--line:light-dark(#e4e2df,#2c2c31);--panel:light-dark(#f6f4f1,#1b1b1f);--acc:#ff3b6b;--acc2:light-dark(#1c7c74,#4fc2b6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "AE TikTok","DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"AE Mont",sans-serif;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;font-size:15px;color:inherit}
+button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:800}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.warn{color:#c2234a}
+button.wide{width:100%;margin-top:10px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+input[type=text],select,textarea,input[type=number]{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+label{display:block;font-size:13px;font-weight:800;margin:12px 0 5px}
+.hint{font-size:13px;color:var(--mut);font-weight:400}
+.chk{display:flex;gap:9px;align-items:center;font-size:14px;margin:12px 0 2px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{background:var(--acc);color:#fff;padding:22px 20px}
-header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-header h1{font-size:clamp(32px,5vw,48px);font-weight:900}
-header p{margin:6px 0 0;max-width:60ch}
-nav{display:flex;gap:8px;flex-wrap:wrap}
-nav button{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
-nav button[aria-pressed=true]{background:#fff;color:var(--acc);border-color:#fff}
+header{background:var(--acc);color:#fff;padding:8px 14px;min-height:56px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+header h1{font-size:24px;font-weight:900;white-space:nowrap}
+header h1 small{font:800 12px "AE TikTok";opacity:.8;margin-left:6px}
+.proj{display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap}
+.proj b{font-size:15px}
+header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6);min-height:36px}
+header button.solid,header nav button[aria-pressed=true]{background:#fff;color:var(--acc);border-color:#fff}
+header nav{display:flex;gap:6px}
+#saveState{font-size:12px;opacity:.9}
 </style>
-<header><div class="in">
- <div><h1>Aya Auto Editor</h1><p>Drop your clips, pick a style, export. No timeline, no editing.</p></div>
- <nav><button id="tabEdit" aria-pressed="true">Edit video</button><button id="tabStd" aria-pressed="false">Standards &amp; inspo</button></nav>
-</div></header>
+<header>
+ <h1>Aya Editor<small id="ver"></small></h1>
+ <div class="proj"><button id="bFolder" class="solid">Open video folder</button><b id="projName">No folder yet</b><span id="saveState"></span></div>
+ <nav><button id="tabEdit" aria-pressed="true">Edit</button><button id="tabStd" aria-pressed="false">Standards &amp; inspo</button><button id="bInstall" hidden>Install app</button></nav>
+</header>
 
 <style>
-main{max-width:1240px;margin:auto;padding:20px 16px 60px}
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-.step{font-size:13px;font-weight:700;color:var(--acc2);margin:0 0 4px}
-h2{font-size:24px;font-weight:800;margin-bottom:10px}
-.box{background:var(--panel);border-radius:16px;padding:18px;margin-bottom:20px}
-#drop{border:2px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;background:var(--bg);cursor:pointer}
-#drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
-#drop b{font-size:18px;display:block}
-#clips{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-#clips li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
-#clips video{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#000}
-#clips .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#clips .ctl{display:flex;gap:4px}
-#clips .ctl button{padding:0 12px}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
-@media(max-width:520px){.row2{grid-template-columns:minmax(0,1fr)}}
-.chk{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px;margin:14px 0 4px}
-.chk input{width:22px;height:22px;accent-color:var(--acc)}
-input[type=range]{width:100%;accent-color:var(--acc)}
-.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.files label{margin:0}
-.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;cursor:pointer;font-size:15px}
+#vEdit{display:grid;grid-template-columns:320px minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) var(--tlh);gap:10px;padding:10px;height:calc(100vh - 56px);--tlh:clamp(210px,31vh,290px)}
+@media(max-height:700px){#vEdit{height:auto;grid-template-rows:auto 300px}}
+@media(max-width:1180px){#vEdit{grid-template-columns:290px minmax(0,1fr);height:auto;grid-template-rows:auto}#right{grid-column:1/-1}.tlwrap{height:320px}}
+@media(max-width:760px){#vEdit{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--panel);border-radius:14px;padding:14px}
+.left{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
+.left details{background:var(--panel);border-radius:14px;padding:4px 14px 14px}
+.left summary{cursor:pointer;font:900 16px "AE Mont";padding:12px 0 4px;list-style:none;display:flex;justify-content:space-between}
+.left summary::after{content:"＋";color:var(--mut)}.left details[open] summary::after{content:"－"}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:16px 12px;text-align:center;background:var(--bg);cursor:pointer;margin-top:8px}
+#drop.over{border-color:var(--acc)}
+#clips{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+#clips li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px}
+#clips video{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#000}
+#clips .nm{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clips button{min-height:30px;padding:0 8px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.pill{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:800;cursor:pointer;font-size:13px;margin:8px 6px 0 0}
 .pill input{display:none}
+#bAuto{width:100%;min-height:48px;font-size:16px;margin-top:12px}
+#styGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#styGrid button{padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#222;min-height:0;display:block}
+#styGrid button[aria-pressed=true]{border-color:var(--acc)}
+#styGrid canvas{width:100%;display:block}
+#styGrid span{display:block;font-size:12px;color:#fff;padding:3px 6px 5px;text-align:left}
+.swatch{display:flex;gap:8px;align-items:center}.swatch input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
 </style>
-<main>
-<section id="vEdit">
-<div class="grid">
- <div>
-  <div class="box">
-   <p class="step">Step 1</p><h2>Drop your footage</h2>
-   <div id="drop" tabindex="0" role="button" aria-label="Choose or drop video clips">
-    <b>Drag your clips here</b><span class="hint">or tap to choose. Add as many as you like; they play in the order below.</span>
-    <input id="fileIn" type="file" accept="video/*" multiple hidden>
-   </div>
+<main id="vEdit">
+ <div class="left">
+  <details open><summary>1 · Footage</summary>
+   <div id="drop" tabindex="0" role="button" aria-label="Add video clips"><b>Drop clips here</b><br><span class="hint">or click to choose. Many at once is fine.</span><input id="fileIn" type="file" accept="video/*" multiple hidden></div>
    <ul id="clips"></ul>
-   <div class="files">
-    <label class="pill">+ Music (optional)<input id="musicIn" type="file" accept="audio/*"></label>
-    <label class="pill">+ Captions .srt (instead of auto)<input id="srtIn" type="file" accept=".srt,text/plain"></label>
-   </div>
-   <p id="extras" class="hint"></p>
-  </div>
+   <label class="pill">+ Music<input id="musicIn" type="file" accept="audio/*"></label><label class="pill">+ Captions .srt<input id="srtIn" type="file" accept=".srt,text/plain"></label>
+   <p id="footMsg" class="hint"></p>
+  </details>
 
-  <style>
-  #capList{display:grid;gap:6px;margin:10px 0;max-height:360px;overflow:auto}
-  #capList div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center}
-  #capList span{font-size:13px;color:var(--mut)}
-  summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
-  </style>
-  <div class="box">
-   <p class="step">Step 2</p><h2>Auto captions</h2>
-   <label class="chk"><input id="autoCap" type="checkbox" checked> Make captions automatically</label>
-   <div class="row2">
-    <div><label for="capLang">Language spoken</label><select id="capLang"><option value="tagalog">Tagalog / Taglish</option><option value="english">English</option></select></div>
-    <div><label for="capWords">Words per caption</label><select id="capWords"><option value="3">3 (fast, punchy)</option><option value="5" selected>5</option><option value="8">8 (full lines)</option></select></div>
-   </div>
-   <div class="files"><button id="bCap" class="go">Make captions</button></div>
-   <div class="bar"><i id="capProg"></i></div>
-   <p id="capMsg" class="hint">The first time, this downloads the caption engine (about 760 MB) once. After that it stays saved in this browser. Everything runs on this computer; your videos are never uploaded.</p>
-   <details id="capEdit"><summary>Check &amp; fix captions (<span id="capN">0</span>)</summary><p class="hint">Fix any wrong words here before exporting. Clear a line to hide it.</p><div id="capList"></div></details>
-  </div>
+  <details open><summary>2 · Auto edit</summary>
+   <label for="preset">Style preset</label><select id="preset"></select>
+   <label class="pill">Copy style from a video<input class="copyIn" type="file" accept="video/*"></label><button id="savePreset" class="pill">Save as my template</button>
+   <div class="bar" id="copyBar" hidden><i id="copyProg"></i></div><div id="copyOut" class="hint"></div>
+   <label for="s_hookText">Hook text (top, first seconds)</label><input id="s_hookText" data-s="hookText" type="text" placeholder="e.g. Kaya ba nating mag-ipon sa isang sweldo?">
+   <div class="row2"><div><label for="s_hookStyle">Hook look</label><select id="s_hookStyle" data-s="hookStyle" class="stySel"></select></div><div><label for="s_hookSec">Hook seconds</label><input id="s_hookSec" data-s="hookSec" type="number" min="1" max="10" step=".5"></div></div>
+   <label for="s_ctaText">End text (last seconds)</label><input id="s_ctaText" data-s="ctaText" type="text" placeholder="e.g. Follow for part 2">
+   <label class="chk"><input id="s_cut" data-s="cut" type="checkbox"> Cut dead air</label>
+   <div class="row2"><div><label for="s_sens">Sensitivity</label><input id="s_sens" data-s="sens" type="range" min="0" max="100"></div><div><label for="s_gap">Cut pauses over</label><select id="s_gap" data-s="gap"><option value="0.25">0.25s fast</option><option value="0.4">0.4s normal</option><option value="0.7">0.7s relaxed</option></select></div></div>
+   <label class="chk"><input id="s_zoom" data-s="zoom" type="checkbox"> Punch-in zoom every other cut</label>
+   <label class="chk"><input id="s_autoCap" data-s="autoCap" type="checkbox"> Captions</label>
+   <div class="row2"><div><label for="s_capLang">Language</label><select id="s_capLang" data-s="capLang"><option value="tagalog">Tagalog / Taglish</option><option value="english">English</option></select></div><div><label for="s_capWords">Words per caption</label><select id="s_capWords" data-s="capWords"><option value="3">3 fast</option><option value="5">5</option><option value="8">8 full</option></select></div></div>
+   <label class="chk"><input id="s_autoSfx" data-s="autoSfx" type="checkbox"> Sound effects on text</label>
+   <div class="row2"><div><label for="s_fit">Not vertical?</label><select id="s_fit" data-s="fit"><option value="fill">Crop to fill</option><option value="blur">Fit + blur</option></select></div><div><label for="s_color">Color</label><select id="s_color" data-s="color"><option value="none">Original</option><option value="bright">Bright &amp; clean</option><option value="warm">Warm</option><option value="cool">Cool</option></select></div>
+   <div><label for="s_speed">Speed</label><select id="s_speed" data-s="speed"><option value="1">1x</option><option value="1.1">1.1x</option><option value="1.2">1.2x</option></select></div><div><label for="s_maxLen">Max length</label><select id="s_maxLen" data-s="maxLen"><option value="15">15s</option><option value="30">30s</option><option value="60">60s</option><option value="90">90s</option><option value="180">3 min</option><option value="9999">No limit</option></select></div></div>
+   <button id="bAuto" class="go">Make my edit</button>
+   <div class="bar"><i id="capProg"></i></div><p id="autoMsg" class="hint">Drop clips, pick a style, then press Make my edit. The first time it downloads the caption engine (about 760 MB) once.</p>
+  </details>
 
-  <div class="box">
-   <p class="step">Step 3</p><h2>Pick a style</h2>
-   <label for="preset">Preset</label>
-   <select id="preset"></select>
-   <div class="files" style="margin-top:10px"><button id="savePreset">Save as Aya Standard</button><label class="pill">Copy style from a video<input class="copyIn" type="file" accept="video/*"></label></div>
-   <div class="bar" id="copyBar" hidden><i id="copyProg"></i></div>
-   <div id="copyOut" class="hint">Got a TikTok you like? Save it first (TikTok: Share → Save video), then use "Copy style from a video". It copies the length, cut speed, captions and text look, color and music level.</div>
-
-   <label for="hook">Hook text (shows first, at the top)</label>
-   <input id="hook" type="text" placeholder="e.g. 3 things I wish I knew before buying this">
-   <div class="row2">
-    <div><label for="hookSec">Hook duration (sec)</label><input id="hookSec" type="number" min="0" max="10" step="0.5" value="3"></div>
-    <div><label for="hookStyle">Hook style</label><select id="hookStyle" class="stySel"><option value="box">White box</option></select></div>
-   </div>
-
-   <label class="chk"><input id="cut" type="checkbox" checked> Auto-cut dead air (removes silent parts)</label>
-   <div class="row2">
-    <div><label for="sens">Sensitivity <span class="hint" id="sensV"></span></label><input id="sens" type="range" min="0" max="100" value="50"></div>
-    <div><label for="gap">Cut pauses longer than</label><select id="gap"><option value="0.25">0.25s (fast, jumpy)</option><option value="0.4" selected>0.4s (normal)</option><option value="0.7">0.7s (relaxed)</option></select></div>
-   </div>
-   <label class="chk"><input id="zoom" type="checkbox" checked> Punch-in zoom on every other cut</label>
-
-   <div class="row2">
-    <div><label for="fit">If the clip isn't vertical</label><select id="fit"><option value="fill">Crop to fill</option><option value="blur">Fit + blurred background</option></select></div>
-    <div><label for="color">Color</label><select id="color"><option value="none">Original</option><option value="bright">Bright &amp; clean</option><option value="warm">Warm</option><option value="cool">Cool</option></select></div>
-    <div><label for="speed">Speed</label><select id="speed"><option value="1">1x</option><option value="1.1">1.1x</option><option value="1.2">1.2x</option></select></div>
-    <div><label for="maxLen">Max length</label><select id="maxLen"><option value="15">15s</option><option value="30">30s</option><option value="60" selected>60s</option><option value="90">90s</option><option value="180">3 min</option><option value="9999">No limit</option></select></div>
-   </div>
-
-   <div class="row2">
-    <div><label for="capStyle">Caption style</label><select id="capStyle" class="stySel"><option value="outline">White + outline</option></select></div>
-    <div><label for="capSize">Caption size</label><select id="capSize"><option value="58">Medium</option><option value="68" selected>Large</option><option value="80">Extra large</option></select></div>
-   </div>
-   <style>
-   #styGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
-   #styGrid button{padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:#222;min-height:0;display:block}
-   #styGrid button[aria-pressed=true]{border-color:var(--acc)}
-   #styGrid canvas{width:100%;display:block}
-   #styGrid span{display:block;font-size:13px;color:#fff;padding:4px 6px 6px;text-align:left;font-weight:700}
-   </style>
-   <p class="hint" style="margin:12px 0 0">Tap a caption look. Trending now: word-by-word and short phrases with strong contrast.</p>
+  <details><summary>3 · Caption look</summary>
    <div id="styGrid"></div>
-   <label for="cta">End text (last few seconds)</label>
-   <input id="cta" type="text" placeholder="e.g. Follow for part 2">
-   <div class="row2">
-    <div><label for="musicVol">Music volume <span class="hint" id="musicVolV"></span></label><input id="musicVol" type="range" min="0" max="100" value="15"></div>
-    <div><label for="voiceVol">Voice / original audio <span class="hint" id="voiceVolV"></span></label><input id="voiceVol" type="range" min="0" max="150" value="100"></div>
-   </div>
-  </div>
+   <select id="s_capStyle" data-s="capStyle" class="stySel" hidden></select>
+   <div class="row2"><div><label for="s_capSize">Size</label><select id="s_capSize" data-s="capSize"><option value="58">Medium</option><option value="68">Large</option><option value="80">Extra large</option></select></div><div><label for="s_capY">Height</label><input id="s_capY" data-s="capY" type="range" min="0.4" max="0.72" step="0.005"></div></div>
+   <label>Brand color</label><div class="swatch"><input type="color" id="s_brand" data-s="brand"><span class="hint">Used by Bold highlight, Color block and Brand cards.</span></div>
+  </details>
  </div>
 
  <style>
- .stage{position:sticky;top:12px}
- .phone{position:relative;width:min(100%,360px);margin:auto;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 8px var(--ink)}
+ .center{display:flex;flex-direction:column;align-items:center;gap:6px}
+ .center{min-height:0;overflow:auto}
+ .phone{position:relative;height:max(300px,calc(100vh - 56px - var(--tlh) - 128px));flex:none;aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 0 7px var(--ink)}
  .phone canvas{width:100%;height:100%;display:block}
- .safe{position:absolute;inset:0;pointer-events:none;display:none}
- .safe.on{display:block}
- .safe i{position:absolute;background:rgba(255,59,107,.28)}
- .stats{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin:16px 0 8px;font-size:15px}
- .stats b{font-size:22px;font-family:Montserrat,sans-serif;display:block}
- .bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
- .bar i{display:block;height:100%;width:0;background:var(--acc)}
- .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
- #out{margin-top:14px;text-align:center}
- #out a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc2);color:#fff;font-weight:700;text-decoration:none}
- #msg{min-height:24px;text-align:center;font-size:14px;color:var(--mut)}
+ #safe{position:absolute;inset:0;pointer-events:none;display:none}#safe.on{display:block}
+ #safe i{position:absolute;background:rgba(255,59,107,.28)}
+ .transport{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+ .transport .time{font:800 14px "AE TikTok";min-width:110px;text-align:center}
+ #msg{min-height:20px;text-align:center;font-size:13px;color:var(--mut)}
+ #out{text-align:center}#out a,#xmlOut a{color:var(--acc2);font-weight:800}
+ #out video{width:min(100%,200px);border-radius:10px;display:block;margin:6px auto}
  </style>
- <div class="stage">
-  <div class="box">
-   <p class="step">Step 4</p><h2>Preview &amp; export</h2>
-   <div class="phone">
-    <canvas id="cv" width="1080" height="1920"></canvas>
-    <div class="safe" id="safe"><i style="left:0;right:0;top:0;height:7.8%"></i><i style="left:0;right:0;bottom:0;height:25%"></i><i style="right:0;top:7.8%;bottom:25%;width:13%"></i></div>
-   </div>
-   <div class="stats"><div><b id="sIn">0:00</b>raw footage</div><div><b id="sOut">0:00</b>final length</div><div><b id="sCut">0</b>cuts</div></div>
-   <div class="bar"><i id="prog"></i></div>
-   <p id="msg">Drop a clip to start.</p>
-   <div class="acts">
-    <button id="bPrev" disabled>▶ Preview</button>
-    <button id="bStop" disabled>Stop</button>
-    <button id="bRender" class="go" disabled>Export video</button>
-   </div>
-   <label class="chk" style="justify-content:center"><input id="safeT" type="checkbox"> Show TikTok safe zone</label>
-   <label class="chk" style="justify-content:center"><input id="hear" type="checkbox" checked> Play sound during preview/export</label>
-   <div class="acts" style="margin-top:10px"><button id="bXml" disabled>Export for Premiere / DaVinci</button></div>
-   <div id="xmlOut" class="hint" style="text-align:center"></div>
-   <div id="out"></div>
-   <p class="hint" style="text-align:center">Export runs in real time: a 30s video takes about 30s. Keep this tab open and visible while it runs. Works best in Chrome on a laptop.</p>
+ <section class="center">
+  <div class="phone"><canvas id="cv" width="1080" height="1920"></canvas><div id="safe"></div></div>
+  <div class="bar" style="width:min(100%,420px);margin:2px 0"><i id="prog"></i></div>
+  <div class="transport">
+   <button id="bPlay" disabled aria-label="Play">▶ Play</button><span class="time"><span id="tNow">0:00.0</span> / <span id="tTot">0:00.0</span></span>
+   <button id="bExport" class="go" disabled>Export video</button><button id="bXml" disabled title="Export for Premiere / DaVinci">XML for Premiere</button>
   </div>
- </div>
-</div>
-</section>
+  <div class="transport">
+   <select id="s_platform" data-s="platform" aria-label="Safe zone platform" style="width:auto;min-height:32px"></select>
+   <label class="chk" style="margin:0"><input id="safeT" type="checkbox"> Safe zone</label>
+   <label class="chk" style="margin:0"><input id="hear" type="checkbox" checked> Sound</label>
+  </div>
+  <p id="msg"></p><div id="out"></div><div id="xmlOut" class="hint" style="text-align:center"></div>
+ </section>
+
+ <style>
+ #right{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
+ #insp h3,#right h2{font-size:16px;margin:2px 0 4px}
+ #insp .row2b,.row2b{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+ .reply{background:color-mix(in srgb,var(--acc2) 14%,var(--bg));border-radius:8px;padding:6px 8px;font-size:13px;margin-top:4px}
+ #notesList{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;max-height:300px;overflow:auto}
+ #notesList li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;cursor:pointer}
+ #notesList .nt{min-height:26px;padding:0 6px;font-size:12px}
+ #notesList li.st-done{opacity:.6}
+ #bSend{width:100%}
+ </style>
+ <aside id="right">
+  <div class="pane" id="insp"></div>
+  <div class="pane">
+   <h2>Notes for the AI editor</h2>
+   <p class="hint">Pause where you want a change. <b>N</b> = type a note, <b>V</b> = hold to say it.</p>
+   <div class="row2b"><button id="bNote">+ Note (N)</button><button id="bVoice">🎙 Voice (V)</button></div>
+   <ul id="notesList"></ul>
+   <button id="bSend" class="go" disabled>Send to AI editor</button>
+  </div>
+ </aside>
+
+ <style>
+ .tlwrap{grid-column:1/-1;background:var(--panel);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;min-height:0}
+ .tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+ .tbar button,.tbar select{min-height:34px;font-size:13px;width:auto}
+ .tbar .sp{flex:1}
+ #tl{overflow:auto;flex:1;min-height:0;position:relative;background:var(--bg);border-radius:10px;border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:none}
+ .tin{position:relative;padding-left:80px;min-width:100%}
+ .row{position:relative;height:34px;border-bottom:1px solid var(--line)}
+ .row.short{height:28px}.row.main{height:40px}
+ .row em{position:sticky;left:0;margin-left:-80px;display:inline-flex;align-items:center;width:76px;height:100%;font:800 11px "AE TikTok";color:var(--mut);font-style:normal;background:var(--bg);z-index:3;padding-left:6px}
+ .row.newtrack{height:22px;border-bottom:1px dashed var(--line)}.row.newtrack span{position:absolute;left:8px;top:3px;font-size:11px;color:var(--mut)}
+ .row.lay.empty span{position:absolute;left:8px;top:8px}
+ .ruler{height:24px}.ruler i{position:absolute;top:4px;font:800 10px "AE TikTok";color:var(--mut);font-style:normal;transform:translateX(-50%)}
+ .blk{position:absolute;top:4px;bottom:4px;border-radius:6px;background:var(--c,#3b82f6);color:#fff;font:800 11px "AE TikTok";overflow:hidden;cursor:grab;display:flex;align-items:center;padding:0 7px;white-space:nowrap;box-sizing:border-box}
+ .blk span{overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+ .blk.cap{background:#e8892b}.blk.lay{background:#7a5cff}.blk.lay.card{background:#2f9e8f}
+ .blk.sel{outline:3px solid var(--ink);outline-offset:-1px;z-index:2}
+ .blk .hl,.blk .hr{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize}.blk .hl{left:0}.blk .hr{right:0}
+ .blk .hl:hover,.blk .hr:hover{background:rgba(255,255,255,.35)}
+ .pin{position:absolute;top:3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#3b82f6;color:#fff;font-size:12px;display:grid;place-items:center;cursor:grab}
+ .pin.note{background:var(--acc)}.pin.note.st-done{background:#8a8a8a}.pin.note.st-sent{background:#e8892b}
+ .pin.sel{outline:3px solid var(--ink)}
+ #ph{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none;z-index:4;margin-left:80px}
+ </style>
+ <section class="tlwrap">
+  <div class="tbar">
+   <button id="bUndo" title="Undo (⌘Z)">↶ Undo</button><button id="bRedo" title="Redo (⇧⌘Z)">↷ Redo</button>
+   <button id="bSplit" title="Split cut at playhead (S)">✂ Split</button><button id="bDel" title="Delete (⌫)">Delete</button>
+   <button id="bAddText">+ Text</button><button id="bAddCard">+ Card</button>
+   <select id="sfxAdd" aria-label="Add sound effect"><option value="">+ Sound effect</option></select>
+   <span class="sp"></span>
+   <label for="tlZoom" class="hint" style="margin:0">Zoom</label><input id="tlZoom" type="range" min="8" max="300" style="width:120px"><button id="tlFit">Fit</button>
+  </div>
+  <div id="tl"></div>
+ </section>
+</main>
 
 <style>
-#vStd{display:none}
-.std{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+#vStd{display:none;padding:14px;max-width:1240px;margin:auto}
+.std{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 @media(max-width:900px){.std{grid-template-columns:minmax(0,1fr)}}
-.list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
-.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
-.list li input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
-.list .x{min-height:36px;padding:0 10px;border:0;background:transparent;color:var(--mut)}
-.inspo li{grid-template-columns:minmax(0,1fr) auto}
-.inspo a{color:var(--acc2);font-weight:700;overflow-wrap:anywhere}
-.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:20px;background:var(--panel);margin-left:6px}
+.list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.list li input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.list .x{min-height:30px;padding:0 8px;border:0;background:transparent;color:var(--mut)}
+.inspo li{grid-template-columns:minmax(0,1fr) auto}.inspo a{color:var(--acc2);font-weight:800;overflow-wrap:anywhere}
 .addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
-textarea{min-height:90px}
+textarea{min-height:80px}
 </style>
 <section id="vStd">
  <div class="std">
   <div>
-   <div class="box">
-    <h2>Pre-post checklist</h2>
-    <p class="hint">Aya's standards. Tick each one as you check the video; edit or add anytime.</p>
-    <ul class="list" id="chkList"></ul>
-    <div class="addrow"><input id="chkNew" type="text" placeholder="New standard"><button id="chkAdd">Add</button></div>
-    <div class="files" style="margin-top:10px"><button id="chkReset">Uncheck all</button></div>
-   </div>
-   <div class="box">
-    <h2>Settings backup</h2>
-    <p class="hint">Presets, checklist and inspo are saved in this browser only. Copy the backup to move them to another laptop or phone.</p>
-    <div class="files"><button id="bkCopy">Copy backup</button><button id="bkLoad">Load backup</button></div>
-    <textarea id="bkText" placeholder="Paste a backup here, then press Load backup" style="margin-top:10px"></textarea>
-    <p id="bkMsg" class="hint"></p>
-   </div>
+   <div class="pane"><h2>Checklist before posting</h2><p class="hint">Tick each one while checking the video. Edit or add anytime.</p><ul class="list" id="chkList"></ul>
+    <div class="addrow"><input id="chkNew" type="text" placeholder="New standard"><button id="chkAdd">Add</button></div><div class="row2b"><button id="chkReset">Uncheck all</button></div></div>
+   <div class="pane" style="margin-top:20px"><h2>Settings backup</h2><p class="hint">Templates, checklist and inspo live in this app on this Mac. Copy the backup to move them.</p>
+    <div class="row2b"><button id="bkCopy">Copy backup</button><button id="bkLoad">Load backup</button></div><textarea id="bkText" placeholder="Paste a backup here, then press Load backup" style="margin-top:10px"></textarea><p id="bkMsg" class="hint"></p></div>
   </div>
-  <div class="box">
-   <h2>Inspo board</h2>
-   <p class="hint">Save TikToks whose style you want to copy, and exactly what you liked (hook, cuts, captions, music).</p>
+  <div class="pane"><h2>Inspo board</h2><p class="hint">Save TikToks you want to learn from, and what you liked.</p>
    <label for="inLink">TikTok link</label><input id="inLink" type="text" placeholder="https://www.tiktok.com/@.../video/...">
    <label for="inNote">What I liked</label><input id="inNote" type="text" placeholder="e.g. Question hook, fast cuts, yellow captions">
-   <label for="inTag">Content type</label>
-   <select id="inTag"><option>Talking</option><option>GRWM</option><option>Product review</option><option>Vlog</option><option>Trend</option><option>Other</option></select>
-   <label class="pill" style="margin-top:12px">+ Video file (to copy its style)<input id="inFile" type="file" accept="video/*"></label>
-   <p class="hint" id="inFileName">Links alone can't be opened by the tool. Save the TikTok to your phone or laptop first, then add the file here.</p>
-   <div class="files" style="margin-top:12px"><button id="inAdd" class="go">Add to inspo</button></div>
-   <ul class="list inspo" id="inList"></ul>
-  </div>
+   <label for="inTag">Content type</label><select id="inTag"><option>Talking</option><option>GRWM</option><option>Product review</option><option>Vlog</option><option>Trend</option><option>Other</option></select>
+   <label class="pill">+ Video file (to copy its style)<input id="inFile" type="file" accept="video/*"></label>
+   <p class="hint" id="inFileName">A link alone can't be opened. Save the TikTok first (Share → Save video), then add the file.</p>
+   <div class="row2b"><button id="inAdd" class="go">Add to inspo</button></div><ul class="list inspo" id="inList"></ul></div>
  </div>
 </section>
-</main>
 
+<style>
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;display:none;z-index:50;max-width:90vw}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:60;padding:16px}
+#modal.on{display:grid}
+#modal .card{background:var(--bg);border-radius:16px;padding:20px;max-width:520px;width:100%}
+#modal h2{font-size:22px;margin-bottom:8px}
+#modal .say{background:var(--panel);border-radius:10px;padding:10px;font-weight:800;margin:10px 0}
+#noteBox{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:var(--bg);border:2px solid var(--acc);border-radius:14px;padding:12px;width:min(92vw,460px);z-index:55;display:none;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#noteBox.on{display:block}
+</style>
+<div id="toast" role="status"></div>
+<div id="noteBox"><label for="noteIn">Note at <span id="noteAt"></span> — what should change?</label><input id="noteIn" type="text" placeholder="e.g. gawing mas malaki yung text dito"><p class="hint">Enter to save · Esc to cancel</p></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
 <div id="hidden" style="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;overflow:hidden;pointer-events:none"></div>
 
-<script src="lib/tess/tesseract.min.js"></script>
-<script>
-{
-const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('ayaEd.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ayaEd.'+k,JSON.stringify(v))}catch(e){}}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-
-/* ---------- tabs ---------- */
-function tab(std){$('vEdit').style.display=std?'none':'block';$('vStd').style.display=std?'block':'none';$('tabEdit').setAttribute('aria-pressed',!std);$('tabStd').setAttribute('aria-pressed',std);if(location.hash!==(std?'#standards':''))history.replaceState(null,'',std?'#standards':location.pathname+location.search)}
-$('tabEdit').onclick=()=>tab(false);$('tabStd').onclick=()=>tab(true);
-if(location.hash==='#standards')tab(true);
-
-/* ---------- presets ---------- */
-const FIELDS=['autoCap','capLang','capWords','hookSec','hookStyle','cut','sens','gap','zoom','fit','color','speed','maxLen','capStyle','capSize','cta','musicVol','voiceVol'];
-const BUILT={
- 'Talking / kwento':{hookSec:3,hookStyle:'box',cut:true,sens:50,gap:'0.4',zoom:true,fit:'fill',color:'bright',speed:'1',maxLen:'60',capStyle:'classic',capSize:'68',cta:'',musicVol:10,voiceVol:100},
- 'Product review':{hookSec:3,hookStyle:'yellow',cut:true,sens:55,gap:'0.4',zoom:true,fit:'fill',color:'bright',speed:'1.1',maxLen:'60',capStyle:'bold',capSize:'68',cta:'Check the yellow basket',musicVol:12,voiceVol:100},
- 'GRWM / vlog':{hookSec:3,hookStyle:'outline',cut:false,sens:50,gap:'0.7',zoom:false,fit:'blur',color:'warm',speed:'1',maxLen:'90',capStyle:'soft',capSize:'68',cta:'',musicVol:35,voiceVol:100},
- 'Fast & punchy':{hookSec:2.5,hookStyle:'yellow',cut:true,sens:65,gap:'0.25',zoom:true,fit:'fill',color:'bright',speed:'1.2',maxLen:'30',capStyle:'word',capSize:'80',cta:'Follow for more',musicVol:15,voiceVol:110}
-};
-function readSet(){const o={};FIELDS.forEach(f=>{const e=$(f);o[f]=e.type==='checkbox'?e.checked:e.type==='range'||e.type==='number'?+e.value:e.value});return o}
-function applySet(o){FIELDS.forEach(f=>{if(o[f]===undefined)return;const e=$(f);if(e.type==='checkbox')e.checked=!!o[f];else e.value=o[f]});labels();replan()}
-function presetList(){const mine=store.get('presets',{});const sel=$('preset');const cur=sel.value;sel.innerHTML=Object.keys(mine).map(k=>`<option value="m:${esc(k)}">★ ${esc(k)}</option>`).join('')+Object.keys(BUILT).map(k=>`<option value="b:${esc(k)}">${esc(k)}</option>`).join('');if(cur)sel.value=cur}
-$('preset').onchange=()=>{const v=$('preset').value,n=v.slice(2);const o=v[0]==='m'?store.get('presets',{})[n]:BUILT[n];if(o)applySet(o);store.set('lastPreset',v)};
-$('savePreset').onclick=()=>{const p=store.get('presets',{});p['Aya Standard']=readSet();store.set('presets',p);presetList();$('preset').value='m:Aya Standard';store.set('lastPreset','m:Aya Standard');say('Aya Standard saved. It will load by default next time.')};
-function labels(){$('sensV').textContent=$('sens').value;$('musicVolV').textContent=$('musicVol').value+'%';$('voiceVolV').textContent=$('voiceVol').value+'%'}
-FIELDS.forEach(f=>$(f).addEventListener('input',()=>{labels();if(['cut','sens','gap','speed','maxLen'].includes(f))replan()}));
-
-/* ---------- clips ---------- */
-let clips=[],music=null,caps=[];
-const hid=$('hidden');
-function say(t){$('msg').textContent=t}
-function addFiles(list){
- [...list].filter(f=>f.type.startsWith('video')||/\.(mp4|mov|m4v|webm)$/i.test(f.name)).forEach(file=>{
-  const url=URL.createObjectURL(file);const el=document.createElement('video');el.src=url;el.preload='auto';el.playsInline=true;el.crossOrigin='anonymous';hid.appendChild(el);
-  const c={id:Math.random().toString(36).slice(2),file,url,el,dur:0,w:0,h:0,segs:null,env:null};
-  clips.push(c);
-  el.addEventListener('loadedmetadata',()=>{c.dur=el.duration;c.w=el.videoWidth;c.h=el.videoHeight;drawList();analyze(c);el.currentTime=Math.min(0.3,c.dur/2)},{once:true});
-  el.addEventListener('seeked',()=>{if(!busy)drawFrame(null,0,replan())});
-  el.addEventListener('error',()=>{say('Can\'t read '+file.name+'. Try exporting it as MP4 first.');clips=clips.filter(x=>x!==c);drawList()},{once:true});
- });
- drawList();
-}
-function drawList(){
- $('clips').innerHTML=clips.map((c,i)=>`<li draggable="true" data-i="${i}"><video src="${c.url}#t=0.5" muted playsinline preload="metadata"></video><div><div class="nm">${i+1}. ${esc(c.file.name)}</div><div class="hint">${c.dur?fmt(c.dur):'…'}${c.w?` · ${c.w}×${c.h}`:''}${c.segs?` · ${c.segs.length} speaking parts`:c.dur?' · analyzing…':''}</div></div><div class="ctl"><button data-a="up" data-i="${i}" aria-label="Move up">↑</button><button data-a="dn" data-i="${i}" aria-label="Move down">↓</button><button data-a="rm" data-i="${i}" aria-label="Remove">✕</button></div></li>`).join('');
- replan();
-}
-$('clips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(b.dataset.a==='rm'){clips[i].el.remove();clips.splice(i,1)}else{const j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=clips.length)return;[clips[i],clips[j]]=[clips[j],clips[i]]}drawList()});
-let dragI=-1;
-$('clips').addEventListener('dragstart',e=>{const li=e.target.closest('li');if(li)dragI=+li.dataset.i});
-$('clips').addEventListener('dragover',e=>e.preventDefault());
-$('clips').addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();const li=e.target.closest('li');if(!li||dragI<0)return;const j=+li.dataset.i;const [m]=clips.splice(dragI,1);clips.splice(j,0,m);dragI=-1;drawList()});
-const drop=$('drop');
-drop.onclick=()=>$('fileIn').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileIn').click()}};
-$('fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
-['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-$('musicIn').onchange=e=>{const f=e.target.files[0];if(!f)return;if(music)music.el.remove();const el=document.createElement('audio');el.src=URL.createObjectURL(f);el.loop=true;hid.appendChild(el);music={file:f,el};extras()};
-$('srtIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;caps=parseSRT(await f.text());extras()};
-function extras(){const t=[];if(music)t.push('Music: '+music.file.name);if(caps.length)t.push('Captions: '+caps.length+' lines (timed to the original footage, clip 1 through the last clip)');$('extras').textContent=t.join(' · ')}
-function parseSRT(s){const ts=t=>{const m=t.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/);return m?(+m[1])*3600+(+m[2])*60+(+m[3])+(+m[4])/1000:0};return s.replace(/\r/g,'').split(/\n\s*\n/).map(b=>{const L=b.trim().split('\n');const k=L.findIndex(l=>l.includes('-->'));if(k<0)return null;const [a,z]=L[k].split('-->');return{a:ts(a),z:ts(z),t:L.slice(k+1).join(' ').replace(/<[^>]+>/g,'').trim()}}).filter(x=>x&&x.t)}
-
-/* ---------- silence analysis ---------- */
-async function analyze(c){
- try{
-  const buf=await c.file.arrayBuffer();
-  const ac=new OfflineAudioContext(1,16000,16000);
-  const ab=await ac.decodeAudioData(buf);
-  const d=ab.getChannelData(0),win=320,n=Math.floor(d.length/win),db=new Float32Array(n);
-  for(let i=0;i<n;i++){let s=0;for(let j=i*win;j<(i+1)*win;j++)s+=d[j]*d[j];db[i]=10*Math.log10(s/win+1e-10)}
-  c.env=db;c.pcm=new Float32Array(d);
- }catch(e){c.env=null}
- c.segs=true;drawList();
-}
-function segsFor(c){
- const whole=[[0,c.dur]];
- if(!$('cut').checked||!c.env)return whole;
- const db=c.env,sorted=[...db].sort((a,b)=>a-b),q=p=>sorted[Math.floor(p*(sorted.length-1))];
- const floor=q(.1),loud=q(.9);if(loud-floor<8)return whole;
- const thr=floor+(loud-floor)*(0.55-(+$('sens').value)/100*0.4);
- const step=0.02,gap=+$('gap').value,pad=0.12,out=[];let st=-1;
- for(let i=0;i<=db.length;i++){const on=i<db.length&&db[i]>thr;if(on&&st<0)st=i;if(!on&&st>=0){out.push([st*step,i*step]);st=-1}}
- const m=[];out.forEach(s=>{if(m.length&&s[0]-m[m.length-1][1]<gap)m[m.length-1][1]=s[1];else m.push(s.slice())});
- const r=m.map(([a,b])=>[Math.max(0,a-pad),Math.min(c.dur,b+pad)]).filter(([a,b])=>b-a>0.3);
- for(let i=1;i<r.length;i++)if(r[i][0]<r[i-1][1])r[i][0]=r[i-1][1];
- return r.length?r:whole;
-}
-let plan=[];
-function replan(){
- plan=[];let off=0,raw=0;
- clips.forEach((c,ci)=>{if(c.dur){segsFor(c).forEach(([a,b])=>plan.push({ci,a,b,off}));off+=c.dur;raw+=c.dur}});
- plan.forEach((p,i)=>p.z=$('zoom').checked&&i%2===1);
- const sp=+$('speed').value,outLen=Math.min(plan.reduce((t,p)=>t+(p.b-p.a),0)/sp,+$('maxLen').value);
- $('sIn').textContent=fmt(raw);$('sOut').textContent=fmt(outLen);$('sCut').textContent=Math.max(0,plan.length-clips.filter(c=>c.dur).length);
- const ready=plan.length&&clips.every(c=>c.segs);
- if(!busy){$('bPrev').disabled=$('bRender').disabled=$('bXml').disabled=!ready;if(clips.length)say(ready?'Ready. Preview first, then Export.':'Analyzing audio…')}
- if(!busy)drawFrame(plan[0]||null,0,outLen,plan[0]?plan[0].a:null);
- return outLen;
-}
-
-/* ---------- drawing ---------- */
-const cv=$('cv'),ctx=cv.getContext('2d'),W=1080,H=1920;
-const small=document.createElement('canvas');small.width=54;small.height=96;const sctx=small.getContext('2d');
-const FILT={none:'none',bright:'brightness(1.06) contrast(1.08) saturate(1.15)',warm:'sepia(.12) saturate(1.18) brightness(1.04)',cool:'saturate(.95) hue-rotate(-8deg) brightness(1.04) contrast(1.04)'};
-const VF='900 1px Montserrat,"Arial Black",Arial,sans-serif';
-function cover(el,cw,ch,z){const vw=el.videoWidth,vh=el.videoHeight;const s=Math.max(cw/vw,ch/vh)*z;return[(cw-vw*s)/2,(ch-vh*s)/2,vw*s,vh*s]}
-function drawVideo(el,z){
- if(!el||!el.videoWidth){ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);return}
- const f=FILT[$('color').value]||'none';ctx.filter=f;
- const vertical=el.videoHeight/el.videoWidth>1.6;
- if($('fit').value==='blur'&&!vertical){
-  sctx.drawImage(el,...cover(el,54,96,1));ctx.imageSmoothingEnabled=true;ctx.filter=f+' brightness(.7)';ctx.drawImage(small,0,0,W,H);ctx.filter=f;
-  const s=Math.min(W/el.videoWidth,H/el.videoHeight)*z;const w=el.videoWidth*s,h=el.videoHeight*s;ctx.drawImage(el,(W-w)/2,(H-h)/2,w,h);
- }else ctx.drawImage(el,...cover(el,W,H,z));
- ctx.filter='none';
-}
-function wrap(t,size,maxW){ctx.font=VF.replace('1px',size+'px');const words=t.split(/\s+/),L=[];let cur='';words.forEach(w=>{const tr=cur?cur+' '+w:w;if(ctx.measureText(tr).width>maxW&&cur){L.push(cur);cur=w}else cur=tr});if(cur)L.push(cur);return L}
-const STY={
- classic:{n:'Classic TikTok',f:'800 {s}px "AE TikTok"',fill:'#fff',stroke:'#000',sw:.16,mode:'line'},
- word:{n:'Word pop',f:'800 {s}px "AE TikTok"',fill:'#fff',stroke:'#000',sw:.15,mode:'word',pop:1,shadow:1,scale:1.3},
- bold:{n:'Bold highlight',f:'900 {s}px "AE Mont"',up:1,fill:'#fff',stroke:'#000',sw:.2,hi:'#ffd60a',mode:'highlight',pop:1,shadow:1},
- karaoke:{n:'Karaoke fill',f:'800 {s}px "AE Poppins"',fill:'#fff',stroke:'#000',sw:.16,hi:'#3df5a0',mode:'karaoke'},
- outline:{n:'White + outline',f:'900 {s}px "AE Mont"',fill:'#fff',stroke:'#000',sw:.2,mode:'line'},
- yellow:{n:'Yellow + outline',f:'900 {s}px "AE Mont"',fill:'#ffd60a',stroke:'#000',sw:.2,mode:'line'},
- box:{n:'White box',f:'900 {s}px "AE Mont"',fill:'#111',box:'#fff',mode:'line'},
- block:{n:'Subtitle block',f:'800 {s}px "AE TikTok"',fill:'#fff',box:'rgba(0,0,0,.62)',mode:'line',scale:.9},
- color:{n:'Color block',f:'900 {s}px "AE Mont"',up:1,fill:'#111',box:'#ffd60a',mode:'line',scale:.9},
- soft:{n:'Soft minimal',f:'800 {s}px "AE Nunito"',low:1,fill:'#fff',shadow:1,mode:'line'},
- serif:{n:'Aesthetic serif',f:'italic 700 {s}px "AE Playfair"',fill:'#fff',shadow:1,mode:'line',scale:1.05}
-};
-function styled(g,t,size,cx,cy,maxW,id,prog,dur){
- const st=STY[id]||STY.outline;if(!t)return;size*=st.scale||1;
- const txt=st.up?t.toUpperCase():st.low?t.toLowerCase():t,words=txt.split(/\s+/).filter(Boolean);if(!words.length)return;
- let ai=-1,wStart=0;
- if(prog!=null&&prog>=0&&st.mode!=='line'){const tot=words.reduce((a,w)=>a+w.length+1,0);let acc=0;for(let i=0;i<words.length;i++){const nx=acc+words[i].length+1;if(prog*tot<nx||i===words.length-1){ai=i;wStart=acc/tot;break}acc=nx}}
- const list=st.mode==='word'&&ai>=0?[words[ai]]:words;
- let sc=1;if(st.pop&&prog!=null&&dur){const age=st.mode==='word'?(prog-wStart)*dur:prog*dur;sc=1+.16*Math.max(0,1-age/.12)}
- g.save();g.translate(cx,cy);g.scale(sc,sc);g.translate(-cx,-cy);
- g.font=st.f.replace('{s}',size);g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';
- const sp=g.measureText(' ').width,L=[];let cur=[],cw=0;
- list.forEach((w,i)=>{const ww=g.measureText(w).width,add=cur.length?sp+ww:ww;if(cur.length&&cw+add>maxW){L.push({w:cur,width:cw});cur=[];cw=0}cur.push({t:w,i:st.mode==='word'?ai:i,ww});cw+=cur.length>1?sp+ww:ww});if(cur.length)L.push({w:cur,width:cw});
- const lh=size*1.2;let y=cy-(L.length*lh)/2+lh/2;
- L.forEach(line=>{let x=cx-line.width/2;
-  if(st.box){const p=size*.3;g.fillStyle=st.box;g.beginPath();const bx=x-p,by=y-lh/2+2,bw=line.width+p*2,bh=lh-4,r=size*.22;g.roundRect?g.roundRect(bx,by,bw,bh,r):g.rect(bx,by,bw,bh);g.fill()}
-  line.w.forEach(w=>{
-   const on=st.mode==='highlight'?w.i===ai:st.mode==='karaoke'?w.i<=ai:false;
-   if(st.shadow){g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=size*.25;g.shadowOffsetY=size*.06}
-   if(st.stroke){g.lineWidth=size*st.sw;g.strokeStyle=st.stroke;g.strokeText(w.t,x,y);g.shadowColor='transparent'}
-   g.fillStyle=on?st.hi:st.fill;g.fillText(w.t,x,y+(st.box?size*.04:0));g.shadowColor='transparent';
-   x+=w.ww+sp});
-  y+=lh});
- g.restore();
-}
-function textBlock(t,size,cy,style,prog,dur){styled(ctx,t,size,W/2-30,cy,820,style,prog,dur)}
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill()}
-function capAt(seg,local){
- const c=clips[seg.ci];
- if($('autoCap').checked&&c.caps&&c.caps.length){const k=c.caps.find(x=>local>=x.a&&local<x.z);return k&&k.t?{t:k.t,p:(local-k.a)/(k.z-k.a),d:k.z-k.a}:null}
- if(caps.length){const g=seg.off+local,k=caps.find(x=>g>=x.a&&g<x.z);return k&&k.t?{t:k.t,p:(g-k.a)/(k.z-k.a),d:k.z-k.a}:null}
- return null;
-}
-function drawFrame(seg,outT,total,local){
- const c=seg?clips[seg.ci]:clips.find(c=>c.dur);
- drawVideo(c&&c.el,seg&&seg.z?1.1:1);
- const hook=$('hook').value.trim(),hs=+$('hookSec').value;
- if(hook&&outT<hs)textBlock(hook,84,420,$('hookStyle').value);
- if(seg&&local!=null){const k=capAt(seg,local);if(k)textBlock(k.t,+$('capSize').value,1180,$('capStyle').value,k.p,k.d)}
- const cta=$('cta').value.trim();if(cta&&total>8&&outT>total-2.5)textBlock(cta,76,960,'box');
-}
-['hook','hookSec','hookStyle','cta','color','fit','capStyle','capSize'].forEach(f=>$(f).addEventListener('input',()=>{if(!busy)drawFrame(null,0,replan())}));
-$('safeT').onchange=()=>$('safe').classList.toggle('on',$('safeT').checked);
-
-/* ---------- play / record ---------- */
-let busy=false,stop=false,actx=null,dest=null,mon=null,voice=null,mgain=null;
-function audio(){
- if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();dest=actx.createMediaStreamDestination();mon=actx.createGain();mon.connect(actx.destination);voice=actx.createGain();voice.connect(dest);voice.connect(mon);mgain=actx.createGain();mgain.connect(dest);mgain.connect(mon)}
- clips.forEach(c=>{if(!c.node){c.node=actx.createMediaElementSource(c.el);c.node.connect(voice)}});
- if(music&&!music.node){music.node=actx.createMediaElementSource(music.el);music.node.connect(mgain)}
- voice.gain.value=+$('voiceVol').value/100;mgain.gain.value=+$('musicVol').value/100;mon.gain.value=$('hear').checked?1:0;
- return actx.resume();
-}
-const once=(el,ev)=>new Promise(r=>el.addEventListener(ev,r,{once:true}));
-const frame=()=>new Promise(r=>requestAnimationFrame(r));
-function pickMime(){const L=['video/mp4;codecs="avc1.640028,mp4a.40.2"','video/mp4;codecs="avc1.4D401F,mp4a.40.2"','video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'];return L.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''}
-async function run(record){
- if(busy)return;busy=true;stop=false;$('bPrev').disabled=$('bRender').disabled=true;$('bStop').disabled=false;$('out').innerHTML='';
- if(record&&$('autoCap').checked&&clips.some(c=>c.pcm&&!c.raw)){busy=false;const ok=await makeCaps();busy=true;if(!ok){say('Captions failed. Untick auto captions to export without them.');return end()}}
- const total=replan(),sp=+$('speed').value;
- try{await audio()}catch(e){}
- let rec=null,chunks=[],mime='';
- if(record){mime=pickMime();if(!mime){say('This browser can\'t export. Please use Chrome.');return end()}
-  const st=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
-  rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:12e6,audioBitsPerSecond:192e3});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}}
- say(record?'Exporting… don\'t close or minimize this tab.':'Previewing…');
- let base=0;
- if(music){music.el.currentTime=0}
- for(let i=0;i<plan.length&&!stop&&base<total-0.02;i++){
-  const s=plan[i],el=clips[s.ci].el;
-  if(rec&&rec.state==='recording')rec.pause();if(music)music.el.pause();
-  el.currentTime=s.a;await once(el,'seeked');
-  drawFrame(s,base,total,s.a);
-  el.playbackRate=sp;el.preservesPitch=true;
-  await el.play().catch(()=>{});
-  if(rec){if(rec.state==='inactive')rec.start(250);else if(rec.state==='paused')rec.resume()}
-  if(music)music.el.play().catch(()=>{});
-  let t=base;
-  while(!stop){
-   await frame();
-   const ct=el.currentTime;t=base+(ct-s.a)/sp;
-   if(ct>=s.b||el.ended||t>=total)break;
-   drawFrame(s,t,total,ct);
-   $('prog').style.width=Math.min(100,t/total*100)+'%';
-  }
-  el.pause();base=Math.min(t,base+(s.b-s.a)/sp);
- }
- if(music)music.el.pause();
- if(rec&&rec.state!=='inactive'){if(rec.state==='paused')rec.resume();const p=once(rec,'stop');rec.stop();await p;
-  if(!stop){const blob=new Blob(chunks,{type:mime.split(';')[0]}),ext=mime.includes('mp4')?'mp4':'webm',d=new Date();
-   const name='aya_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+($('hook').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30)||'video')+'.'+ext;
-   const u=URL.createObjectURL(blob);
-   $('out').innerHTML=`<video src="${u}" controls playsinline style="width:min(100%,240px);border-radius:12px;display:block;margin:0 auto 10px"></video><a id="dl" href="${u}" download="${esc(name)}">Download (${(blob.size/1048576).toFixed(1)} MB)</a><p class="hint">${ext==='webm'?'This browser made a WebM file. For MP4, use an up-to-date Chrome on Mac or Windows.':'MP4, 1080×1920, ready for TikTok.'} If the download button doesn't work, right-click the video and choose Save video as.</p>`;
-   $('dl').onclick=async ev=>{try{const dls=await window.claude?.use?.('downloads');if(!dls)return;ev.preventDefault();await dls.save({filename:name,data:blob})}catch(e){say('Download didn\'t go through. Right-click the video and choose Save video as.')}};
-   say('Done! Check the video, then upload it to TikTok.');}
- }else say(stop?'Stopped.':'Preview finished.');
- end();
- function end(){busy=false;$('bStop').disabled=true;$('prog').style.width='0';replan()}
-}
-$('bPrev').onclick=()=>run(false);$('bRender').onclick=()=>run(true);$('bStop').onclick=()=>{stop=true};
-$('hear').onchange=()=>{if(mon)mon.gain.value=$('hear').checked?1:0};
-['musicVol','voiceVol'].forEach(f=>$(f).addEventListener('input',()=>{if(voice){voice.gain.value=+$('voiceVol').value/100;mgain.gain.value=+$('musicVol').value/100}}));
-
-/* ---------- XML + SRT export (Premiere / DaVinci) ---------- */
-const FPS=30,fr=t=>Math.round(t*FPS);
-const xe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-function srtTime(t){const ms=Math.max(0,Math.round(t*1000)),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`}
-function buildXml(name){
- const maxLen=+$('maxLen').value;let pos=0;const segs=[];
- for(const s of plan){if(pos>=fr(maxLen))break;const a=fr(s.a);let b=fr(s.b);const len=Math.min(b-a,fr(maxLen)-pos);if(len<2)continue;segs.push({s,inF:a,outF:a+len,st:pos,en:pos+len});pos+=len}
- const total=pos,seen=new Set();
- const fileEl=ci=>{const c=clips[ci],id='file-'+(ci+1);if(seen.has(id))return `<file id="${id}"/>`;seen.add(id);
-  return `<file id="${id}"><name>${xe(c.file.name)}</name><pathurl>file://localhost/${xe(encodeURIComponent(c.file.name))}</pathurl><rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate><duration>${fr(c.dur)}</duration><media><video><samplecharacteristics><width>${c.w}</width><height>${c.h}</height></samplecharacteristics></video><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>2</channelcount></audio></media></file>`};
- const rate=`<rate><timebase>${FPS}</timebase><ntsc>FALSE</ntsc></rate>`;
- const vItems=segs.map((g,i)=>{const c=clips[g.s.ci];
-  const zoom=g.s.z?`<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype><parameter><parameterid>scale</parameterid><name>Scale</name><valuemin>0</valuemin><valuemax>1000</valuemax><value>110</value></parameter></effect></filter>`:'';
-  return `<clipitem id="v-${i+1}"><name>${xe(c.file.name)}</name><enabled>TRUE</enabled><duration>${fr(c.dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out>${fileEl(g.s.ci)}${zoom}<link><linkclipref>v-${i+1}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex><clipindex>${i+1}</clipindex></link><link><linkclipref>a-${i+1}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex><clipindex>${i+1}</clipindex></link></clipitem>`}).join('');
- const aItems=segs.map((g,i)=>{const c=clips[g.s.ci];return `<clipitem id="a-${i+1}"><name>${xe(c.file.name)}</name><enabled>TRUE</enabled><duration>${fr(c.dur)}</duration>${rate}<start>${g.st}</start><end>${g.en}</end><in>${g.inF}</in><out>${g.outF}</out><file id="file-${g.s.ci+1}"/><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack><link><linkclipref>v-${i+1}</linkclipref><mediatype>video</mediatype><trackindex>1</trackindex><clipindex>${i+1}</clipindex></link><link><linkclipref>a-${i+1}</linkclipref><mediatype>audio</mediatype><trackindex>1</trackindex><clipindex>${i+1}</clipindex></link></clipitem>`}).join('');
- let mus='';if(music){mus=`<track><clipitem id="m-1"><name>${xe(music.file.name)}</name><enabled>TRUE</enabled>${rate}<start>0</start><end>${total}</end><in>0</in><out>${total}</out><file id="file-music"><name>${xe(music.file.name)}</name><pathurl>file://localhost/${xe(encodeURIComponent(music.file.name))}</pathurl>${rate}<media><audio><channelcount>2</channelcount></audio></media></file><sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack></clipitem></track>`}
- const xml=`<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE xmeml>
-<xmeml version="4"><sequence id="seq-1"><name>${xe(name)}</name><duration>${total}</duration>${rate}<media><video><format><samplecharacteristics>${rate}<width>1080</width><height>1920</height><pixelaspectratio>square</pixelaspectratio><anamorphic>FALSE</anamorphic><fielddominance>none</fielddominance></samplecharacteristics></format><track>${vItems}</track></video><audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><track>${aItems}</track>${mus}</audio></media></sequence></xmeml>`;
- // captions on this timeline (1x speed)
- const lines=[];
- segs.forEach(g=>{const c=clips[g.s.ci],a=g.inF/FPS,b=g.outF/FPS,off=g.st/FPS;
-  const src=($('autoCap').checked&&c.caps&&c.caps.length)?c.caps.map(k=>({a:k.a,z:k.z,t:k.t})):caps.map(k=>({a:k.a-g.s.off,z:k.z-g.s.off,t:k.t}));
-  src.forEach(k=>{if(!k.t||!k.t.trim())return;const x=Math.max(a,k.a),y=Math.min(b,k.z);if(y-x>0.05)lines.push({a:off+x-a,z:off+y-a,t:k.t.trim()})})});
- const hook=$('hook').value.trim();
- for(let i=lines.length-1;i>0;i--){const p=lines[i-1],q=lines[i];if(p.t===q.t&&q.a-p.z<0.1){p.z=q.z;lines.splice(i,1)}}
- const srt=lines.map((l,i)=>`${i+1}\n${srtTime(l.a)} --> ${srtTime(l.z)}\n${l.t}\n`).join('\n');
- return {xml,srt,lines:lines.length,cuts:segs.length,total:total/FPS,hook};
-}
-$('bXml').onclick=()=>{
- const d=new Date(),base='aya_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+($('hook').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,30)||'video');
- const r=buildXml(base),xu=URL.createObjectURL(new Blob([r.xml],{type:'application/xml'})),su=URL.createObjectURL(new Blob([r.srt],{type:'text/plain'}));
- $('xmlOut').innerHTML=`<p><a href="${xu}" download="${esc(base)}.xml">Download timeline (.xml)</a>${r.lines?` · <a href="${su}" download="${esc(base)}.srt">Download captions (.srt)</a>`:''}</p><p>${r.cuts} clips, ${fmt(r.total)} long, 1080×1920 at 30 fps. Put the .xml in the same folder as the original clips, then import it in Premiere (File → Import) or DaVinci Resolve (File → Import → Timeline). If it asks, point it to the clips. Speed, hook text, end text and color are not in the XML; add those in the app.</p>`;
- if(!r.lines&&$('autoCap').checked&&clips.some(c=>c.pcm&&!c.raw))$('xmlOut').insertAdjacentHTML('beforeend','<p>No captions yet. Press Make captions first if you want the .srt too.</p>');
-};
-
-/* ---------- auto captions ---------- */
-let worker=null,capBusy=false;const dl={};
-function capMsg(t){$('capMsg').textContent=t}
-function splitCaps(raw,dur){
- const N=+$('capWords').value,out=[];
- raw.forEach((ch,i)=>{
-  const a=ch.a??0,z=ch.z??(raw[i+1]?raw[i+1].a:dur);const words=String(ch.t||'').trim().split(/\s+/).filter(Boolean);if(!words.length||!(z>a))return;
-  const groups=[];let g=[];words.forEach(w=>{g.push(w);if(g.length>=N||(g.length>=2&&/[.,?!;:]$/.test(w))){groups.push(g);g=[]}});if(g.length)groups.push(g);
-  const len=groups.map(x=>x.join(' ').length),sum=len.reduce((p,q)=>p+q,0);let t=a;
-  groups.forEach((x,j)=>{const d=(z-a)*len[j]/sum;out.push({a:t,z:t+d,t:x.join(' ').replace(/[.,;:]+$/,'')});t+=d});
- });
- return out;
-}
-function rebuildCaps(){clips.forEach(c=>{if(c.raw)c.caps=splitCaps(c.raw,c.dur)});drawCapList()}
-function drawCapList(){
- let n=0;$('capList').innerHTML=clips.map((c,ci)=>(c.caps||[]).map((k,ki)=>{n++;return `<div><span>${clips.length>1?'#'+(ci+1)+' ':''}${fmt(k.a)}</span><input type="text" data-ci="${ci}" data-ki="${ki}" value="${esc(k.t)}" aria-label="Caption at ${fmt(k.a)}"></div>`}).join('')).join('');
- $('capN').textContent=n;
-}
-$('capList').addEventListener('input',e=>{const t=e.target;if(t.dataset.ci===undefined)return;const k=clips[+t.dataset.ci].caps[+t.dataset.ki];if(k)k.t=t.value});
-$('capWords').addEventListener('change',rebuildCaps);
-$('capLang').addEventListener('change',()=>{clips.forEach(c=>{c.raw=null;c.caps=null});drawCapList();capMsg('Language changed. Press Make captions again.')});
-function getWorker(){
- if(worker)return worker;
- worker=new Worker('asr-worker.js',{type:'module'});
- worker.addEventListener('message',e=>{const m=e.data;
-  if(m.type==='progress'){dl[m.file]=m;const L=Object.values(dl),lo=L.reduce((p,x)=>p+x.loaded,0),to=L.reduce((p,x)=>p+x.total,0);$('capProg').style.width=(lo/to*100)+'%';capMsg('Downloading caption engine (one time only): '+(lo/1048576).toFixed(0)+' of '+(to/1048576).toFixed(0)+' MB')}
- });
- return worker;
-}
-function transcribe(c){return new Promise((res,rej)=>{const w=getWorker(),id=c.id;
- const on=e=>{const m=e.data;if(m.id!==id)return;w.removeEventListener('message',on);m.type==='done'?res(m.chunks):rej(new Error(m.message))};
- w.addEventListener('message',on);w.addEventListener('error',ev=>rej(new Error(ev.message||'worker failed')),{once:true});
- w.postMessage({type:'run',id,audio:c.pcm,lang:$('capLang').value});
-})}
-async function makeCaps(){
- if(capBusy)return false;const todo=clips.filter(c=>c.pcm&&!c.raw);
- if(!todo.length){capMsg(clips.length?'Captions are ready.':'Drop a clip first.');return true}
- capBusy=true;$('bCap').disabled=true;$('bRender').disabled=$('bPrev').disabled=true;
- try{
-  for(let i=0;i<todo.length;i++){
-   capMsg(`Writing captions for clip ${clips.indexOf(todo[i])+1}${todo.length>1?` (${i+1} of ${todo.length})`:''}… this takes about as long as the clip.`);
-   if(i>0||Object.keys(dl).length)$('capProg').style.width=(i/todo.length*100)+'%';
-   todo[i].raw=await transcribe(todo[i]);todo[i].caps=splitCaps(todo[i].raw,todo[i].dur);drawCapList();
-  }
-  $('capProg').style.width='0';capMsg('Captions ready. Open "Check & fix captions" to correct any words, then Preview.');$('capEdit').open=true;
-  return true;
- }catch(err){
-  $('capProg').style.width='0';
-  capMsg(/fetch|network|Failed to|CSP|Content Security/i.test(err.message)?'Could not download the caption engine. Check the internet connection, and use the GitHub link version of this tool (captions don\'t work inside the Claude preview).':'Captions failed: '+err.message);
-  worker&&worker.terminate();worker=null;return false;
- }finally{capBusy=false;$('bCap').disabled=false;replan();if(!busy)drawFrame(null,0,replan())}
-}
-$('bCap').onclick=()=>makeCaps();
-
-/* ---------- inspo style copier ---------- */
-const nearest=(v,opts)=>opts.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
-function pixStyle(cx,b){
- const w=Math.max(1,b.x1-b.x0),h=Math.max(1,b.y1-b.y0),d=cx.getImageData(b.x0,b.y0,w,h).data;let wh=0,ye=0,n=d.length/4;
- for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2];if(r>215&&g>215&&bl>215)wh++;else if(r>195&&g>165&&bl<120)ye++}
- return wh/n>.5?'box':ye/n>.07?'yellow':'outline';
-}
-let tessW=null;
-async function ocrWorker(){
- if(tessW)return tessW;if(!window.Tesseract)return null;
- const base=new URL('lib/tess/',location.href).href;
- tessW=await Tesseract.createWorker(['eng','tgl'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',workerBlobURL:false}).catch(()=>null);
- return tessW;
-}
-async function copyStyle(file,label,onP=()=>{}){
- const url=URL.createObjectURL(file),v=document.createElement('video');v.muted=true;v.preload='auto';v.src=url;hid.appendChild(v);
- try{
- await once(v,'loadedmetadata');if(!isFinite(v.duration)){v.currentTime=1e9;await once(v,'seeked');}const dur=v.duration;if(!(dur>0&&isFinite(dur)))throw new Error('no video');
- const N=Math.min(360,Math.max(40,Math.round(dur*5))),st=dur/N;
- const sc=document.createElement('canvas');sc.width=36;sc.height=64;const sx=sc.getContext('2d',{willReadFrequently:true});
- let prev=null,diffs=[],R=0,G=0,B=0,Sat=0,Lu=0,k=0;
- for(let i=0;i<N;i++){
-  v.currentTime=Math.min(dur-0.05,i*st+st/2);await once(v,'seeked');sx.drawImage(v,0,0,36,64);
-  const d=sx.getImageData(0,0,36,64).data,g=new Float32Array(d.length/4);
-  for(let j=0,q=0;j<d.length;j+=4,q++){const r=d[j],gg=d[j+1],b=d[j+2];g[q]=.299*r+.587*gg+.114*b;R+=r;G+=gg;B+=b;const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);Sat+=mx?(mx-mn)/mx:0;Lu+=g[q];k++}
-  if(prev){let s=0;for(let q=0;q<g.length;q++)s+=Math.abs(g[q]-prev[q]);diffs.push(s/g.length)}prev=g;onP(i/N*.55);
- }
- const sd=[...diffs].sort((a,b)=>a-b),med=sd[Math.floor(sd.length/2)]||0,thr=Math.max(14,med*3);let cuts=0,last=-9;
- diffs.forEach((x,i)=>{const t=(i+1)*st;if(x>thr&&x>=(diffs[i-1]||0)&&x>=(diffs[i+1]||0)&&t-last>.3){cuts++;last=t}});
- const shot=dur/(cuts+1);R/=k;G/=k;B/=k;Sat/=k;Lu/=k;
- // audio
- let music=false,startsTalking=null;
- try{const ab=await new OfflineAudioContext(1,16000,16000).decodeAudioData(await file.arrayBuffer());const a=ab.getChannelData(0),win=320,db=[];
-  for(let i=0;i+win<=a.length;i+=win){let s=0;for(let j=i;j<i+win;j++)s+=a[j]*a[j];db.push(10*Math.log10(s/win+1e-10))}
-  const so=[...db].sort((x,y)=>x-y),q=p=>so[Math.floor(p*(so.length-1))];music=q(.1)>-38;const th=q(.1)+(q(.9)-q(.1))*.5;const f=db.findIndex(x=>x>th);startsTalking=f<0?null:f*.02;
- }catch(e){}
- onP(.6);
- // on-screen text
- let hook='',capStyles=[],hookStyles=[],sizes=[],words=[],capY=[];
- const ow=await ocrWorker();
- if(ow){
-  const times=[.5,1.3,2.4].filter(t=>t<dur).concat([.3,.42,.55,.68,.8,.92].map(f=>f*dur));
-  const fc=document.createElement('canvas');const sc2=720/v.videoWidth;fc.width=720;fc.height=Math.round(v.videoHeight*sc2);const fx=fc.getContext('2d',{willReadFrequently:true});
-  for(let i=0;i<times.length;i++){
-   v.currentTime=times[i];await once(v,'seeked');fx.drawImage(v,0,0,fc.width,fc.height);
-   const {data}=await ow.recognize(fc,{},{blocks:true}).catch(()=>({data:{}}));
-   const lines=(data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[])).filter(l=>l.confidence>55&&/[a-z]{2,}/i.test(l.text));
-   const isHook=i<3&&times[i]<3;let capW=0;
-   lines.forEach(l=>{const yc=(l.bbox.y0+l.bbox.y1)/2/fc.height,hgt=(l.bbox.y1-l.bbox.y0)/fc.height*1920,sty=pixStyle(fx,l.bbox);
-    const clean=l.text.trim().split(/\s+/).filter(w=>/^[A-Za-zÑñ'’-]{2,}[?!.,]?$|^\d+$/.test(w)).join(' ');if(isHook&&yc<.45){if(clean&&!hook.includes(clean))hook+=(hook?' ':'')+clean;hookStyles.push(sty)}
-    else if(yc>=.45&&yc<.88){capStyles.push(sty);sizes.push(hgt);capW+=clean?clean.split(' ').length:0;capY.push(yc)}});
-   if(capW)words.push(capW);onP(.6+.4*(i+1)/times.length);
-  }
- }
- const vote=a=>{const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return Object.keys(c).sort((x,y)=>c[y]-c[x])[0]};
- const avgW=words.length?words.reduce((a,b)=>a+b,0)/words.length:0,avgH=sizes.length?sizes.reduce((a,b)=>a+b,0)/sizes.length:0;
- const set=readSet();
- set.maxLen=String([15,30,60,90,180].find(x=>x>=dur-1)||9999);
- if(shot<1.6){Object.assign(set,{cut:true,gap:'0.25',zoom:true,speed:'1.1',sens:60})}else if(shot<3.5){Object.assign(set,{cut:true,gap:'0.4',zoom:true,speed:'1',sens:50})}else Object.assign(set,{cut:true,gap:'0.7',zoom:false,speed:'1'});
- const warm=R-B,lum=Lu/255;set.color=warm>14?'warm':warm<-6?'cool':(lum>.5&&Sat>.3)?'bright':'none';
- set.musicVol=music?28:10;
- set.autoCap=capStyles.length>0||set.autoCap;
- if(capStyles.length)set.capStyle=vote(capStyles);
- if(avgH)set.capSize=String(nearest(avgH*1.3,[58,68,80]));
- if(avgW)set.capWords=avgW<=3.5?'3':avgW<=6.5?'5':'8';
- if(hookStyles.length){set.hookStyle=vote(hookStyles);set.hookSec=3}
- const name='Copied: '+(label?label+' · ':'')+file.name.replace(/\.[^.]+$/,'').slice(0,22);
- const p=store.get('presets',{});p[name]=set;store.set('presets',p);presetList();
- const lab={box:'white box',outline:'white with outline',yellow:'yellow'};
- const notes=[`${fmt(dur)} long → max length ${set.maxLen==='9999'?'no limit':set.maxLen+'s'}`,`${cuts} cuts, about ${shot.toFixed(1)}s per shot → ${shot<1.6?'fast jumpy cuts + zoom + 1.1x':shot<3.5?'normal cuts + zoom':'relaxed cuts, no zoom'}`,
-  capStyles.length?`Captions: ${lab[set.capStyle]}, about ${Math.round(avgW)||'?'} words at a time`:'No captions spotted',
-  hook?`Hook text on screen: "${hook.slice(0,80)}" (${lab[set.hookStyle]})`:'No hook text spotted at the start',
-  `Look: ${set.color==='none'?'natural':set.color}${music?' · music playing under the voice':''}${startsTalking!=null?` · sound starts at ${startsTalking.toFixed(1)}s`:''}`];
- return {name,set,notes,hook,short:notes.slice(1,3).join('; ')};
- }finally{v.remove();URL.revokeObjectURL(url)}
-}
-document.querySelector('.copyIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- $('copyBar').hidden=false;$('copyOut').textContent='Studying '+f.name+'… (about a minute)';
- const r=await copyStyle(f,'',x=>$('copyProg').style.width=(x*100)+'%').catch(err=>({err}));
- $('copyBar').hidden=true;$('copyProg').style.width='0';
- if(r.err){$('copyOut').textContent='Could not read that video. Try an MP4 file. ('+r.err.message+')';return}
- $('preset').value='m:'+r.name;$('preset').onchange();drawCards();
- $('copyOut').innerHTML='<b>Copied into preset "'+esc(r.name)+'":</b><ul>'+r.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>Write your own hook in the Hook text box. Their hook is only a guide.';
- inspo.unshift({l:'(file) '+f.name,n:r.short,g:'Other',p:r.name});drawInspo();
-};
-
-/* ---------- standards & inspo ---------- */
-const DEF_CHK=['Hook in the first 3 seconds (says right away why to keep watching)','9:16 vertical, 1080×1920','No text covered by TikTok buttons (turn on the safe zone)','Captions or on-screen text (many people watch on mute)','No long pauses or dead parts','Clear audio, not drowned out by music','Call-to-action at the end or in the caption','Brand tagged / yellow basket added if sponsored'];
-let chk=store.get('chk',null)||DEF_CHK.map(t=>({t,d:false}));
-function drawChk(){$('chkList').innerHTML=chk.map((c,i)=>`<li><input type="checkbox" data-i="${i}" ${c.d?'checked':''} aria-label="Done"><span>${esc(c.t)}</span><button class="x" data-x="${i}" aria-label="Remove">✕</button></li>`).join('');store.set('chk',chk)}
-$('chkList').addEventListener('click',e=>{const t=e.target;if(t.dataset.x!==undefined){chk.splice(+t.dataset.x,1);drawChk()}else if(t.type==='checkbox'){chk[+t.dataset.i].d=t.checked;store.set('chk',chk)}});
-$('chkAdd').onclick=()=>{const v=$('chkNew').value.trim();if(!v)return;chk.push({t:v,d:false});$('chkNew').value='';drawChk()};
-$('chkNew').onkeydown=e=>{if(e.key==='Enter')$('chkAdd').click()};
-$('chkReset').onclick=()=>{chk.forEach(c=>c.d=false);drawChk()};
-let inspo=store.get('inspo',[]);
-function drawInspo(){$('inList').innerHTML=inspo.length?inspo.map((x,i)=>`<li><div>${/^https?:\/\//.test(x.l)?`<a href="${esc(x.l)}" target="_blank" rel="noopener">${esc(x.l.replace(/^https?:\/\/(www\.)?/,'').slice(0,48))}</a>`:esc(x.l)}<span class="tag">${esc(x.g)}</span>${x.p?`<span class="tag">preset: ${esc(x.p)}</span>`:''}<div>${esc(x.n)}</div></div><button class="x" data-x="${i}" aria-label="Remove">✕</button></li>`).join(''):'<li><span class="hint">No inspo yet. Add your first reference.</span></li>';store.set('inspo',inspo)}
-$('inList').addEventListener('click',e=>{const x=e.target.dataset.x;if(x!==undefined){inspo.splice(+x,1);drawInspo()}});
-$('inFile').onchange=()=>{const f=$('inFile').files[0];$('inFileName').textContent=f?'Will copy the style of: '+f.name:'';};
-$('inAdd').onclick=async()=>{const l=$('inLink').value.trim(),f=$('inFile').files[0];let n=$('inNote').value.trim();if(!l&&!n&&!f)return;
- let preset='';if(f){$('inAdd').disabled=true;$('inFileName').textContent='Studying the video… this takes about a minute.';const r=await copyStyle(f,$('inTag').value).catch(e=>null);$('inAdd').disabled=false;
-  if(r){preset=r.name;n=(n?n+' · ':'')+r.short;$('inFileName').textContent='Done. Preset "'+r.name+'" is ready in Edit video.'}else $('inFileName').textContent='Could not read that video. Try an MP4 file.'}
- inspo.unshift({l:l||'(no link)',n,g:$('inTag').value,p:preset});$('inLink').value=$('inNote').value='';$('inFile').value='';drawInspo()};
-$('bkCopy').onclick=async()=>{const t=JSON.stringify({presets:store.get('presets',{}),chk,inspo});$('bkText').value=t;try{await navigator.clipboard.writeText(t);$('bkMsg').textContent='Copied. Paste it into your notes or send it to yourself.'}catch(e){$('bkText').select();$('bkMsg').textContent='Copy the text in the box.'}};
-$('bkLoad').onclick=()=>{try{const o=JSON.parse($('bkText').value);if(o.presets)store.set('presets',o.presets);if(o.chk)chk=o.chk;if(o.inspo)inspo=o.inspo;drawChk();drawInspo();presetList();$('bkMsg').textContent='Backup loaded.'}catch(e){$('bkMsg').textContent='That backup text isn\'t valid.'}};
-
-/* ---------- caption looks ---------- */
-document.querySelectorAll('.stySel').forEach(sel=>{const v=sel.value;sel.innerHTML=Object.entries(STY).map(([k,x])=>`<option value="${k}">${x.n}</option>`).join('');sel.value=v});
-function drawCards(){
- $('styGrid').innerHTML=Object.entries(STY).map(([k,x])=>`<button type="button" data-s="${k}" aria-pressed="${$('capStyle').value===k}"><canvas width="300" height="170"></canvas><span>${x.n}</span></button>`).join('');
- $('styGrid').querySelectorAll('button').forEach(b=>{const c=b.querySelector('canvas'),g=c.getContext('2d');const gr=g.createLinearGradient(0,0,300,170);gr.addColorStop(0,'#5b6b7a');gr.addColorStop(1,'#2b2f36');g.fillStyle=gr;g.fillRect(0,0,300,170);
-  styled(g,'ito ang bagong caption',40,150,85,270,b.dataset.s,.55,1)});
-}
-$('styGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('capStyle').value=b.dataset.s;$('capStyle').dispatchEvent(new Event('input'));drawCards()});
-$('capStyle').addEventListener('input',drawCards);
-document.fonts&&Promise.all(['800 40px "AE TikTok"','900 40px "AE Mont"','800 40px "AE Poppins"','800 40px "AE Nunito"','italic 700 40px "AE Playfair"'].map(f=>document.fonts.load(f))).then(()=>{drawCards();if(!busy)drawFrame(plan[0]||null,0,replan(),plan[0]?plan[0].a:null)}).catch(()=>{});
-drawCards();
-
-/* ---------- boot ---------- */
-presetList();
-const last=store.get('lastPreset','b:Talking / kwento');
-$('preset').value=[...$('preset').options].some(o=>o.value===last)?last:$('preset').options[0].value;
-$('preset').onchange();
-drawChk();drawInspo();labels();
-if(document.fonts)document.fonts.load('900 40px Montserrat').then(()=>{if(!busy)drawFrame(null,0,replan())}).catch(()=>{});
-}
-</script>
+<script src="lib/tess/tesseract.min.js" defer></script>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script src="js/media.js"></script>
+<script src="js/folder.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>
